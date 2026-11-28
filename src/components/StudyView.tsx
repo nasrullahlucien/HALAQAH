@@ -1,16 +1,19 @@
 import React from 'react';
-import { BookOpen, ClipboardList } from 'lucide-react';
+import { BookOpen, ClipboardList, Globe } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { AmanahView } from './AmanahView';
 import { QuranView } from './QuranView';
+import { GenFaView } from './GenFaView';
 import { AppData } from '../types';
+
+export type StudySubTab = 'amanah' | 'quran' | 'genfa';
 
 interface StudyViewProps {
   data: AppData;
   adminPin?: string;
   onRefreshData: () => Promise<void> | void;
-  subTab: 'amanah' | 'quran';
-  onSubTabChange: (subTab: 'amanah' | 'quran') => void;
+  subTab: StudySubTab;
+  onSubTabChange: (subTab: StudySubTab) => void;
 }
 
 export const StudyView: React.FC<StudyViewProps> = ({
@@ -35,16 +38,20 @@ export const StudyView: React.FC<StudyViewProps> = ({
               {t('tabStudy')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {subTab === 'amanah' ? t('subTabAmanah') : t('subTabQuran')}
+              {subTab === 'amanah' 
+                ? t('subTabAmanah') 
+                : subTab === 'quran' 
+                ? t('subTabQuran') 
+                : t('subTabGenfa')}
             </p>
           </div>
         </div>
 
-        {/* ปุ่มสลับโหมด: อามานะฮ์ vs กุรอาน & ตัฟซีร */}
-        <div className="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-semibold self-start sm:self-auto">
+        {/* ปุ่มสลับ 3 โหมดย่อย: อามานะฮ์ vs กุรอาน & ตัฟซีร vs GenFa */}
+        <div className="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-semibold self-start sm:self-auto overflow-x-auto max-w-full">
           <button
             onClick={() => onSubTabChange('amanah')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all shrink-0 ${
               subTab === 'amanah'
                 ? 'bg-white text-emerald-800 shadow-2xs font-bold'
                 : 'text-slate-600 hover:text-slate-900'
@@ -56,7 +63,7 @@ export const StudyView: React.FC<StudyViewProps> = ({
 
           <button
             onClick={() => onSubTabChange('quran')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all shrink-0 ${
               subTab === 'quran'
                 ? 'bg-white text-emerald-800 shadow-2xs font-bold'
                 : 'text-slate-600 hover:text-slate-900'
@@ -65,18 +72,36 @@ export const StudyView: React.FC<StudyViewProps> = ({
             <BookOpen size={14} />
             <span>{t('subTabQuran')}</span>
           </button>
+
+          <button
+            onClick={() => onSubTabChange('genfa')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all shrink-0 ${
+              subTab === 'genfa'
+                ? 'bg-white text-emerald-800 shadow-2xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Globe size={14} />
+            <span>GenFa</span>
+          </button>
         </div>
       </div>
 
       {/* เนื้อหาตามโหมดที่เลือก */}
-      {subTab === 'amanah' ? (
+      {subTab === 'amanah' && (
         <AmanahView
           data={data}
           adminPin={adminPin}
           onRefreshData={onRefreshData}
         />
-      ) : (
+      )}
+
+      {subTab === 'quran' && (
         <QuranView />
+      )}
+
+      {subTab === 'genfa' && (
+        <GenFaView />
       )}
     </div>
   );

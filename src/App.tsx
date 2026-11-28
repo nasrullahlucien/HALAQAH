@@ -25,7 +25,7 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [financeSubTab, setFinanceSubTab] = useState<'matrix' | 'transactions'>('matrix');
-  const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran'>('amanah');
+  const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran' | 'genfa'>('amanah');
 
   const handleNavigateTab = (target: NavTarget) => {
     if (target === 'matrix') {
@@ -40,6 +40,9 @@ export const App: React.FC = () => {
     } else if (target === 'quran') {
       setActiveTab('study');
       setStudySubTab('quran');
+    } else if (target === 'genfa') {
+      setActiveTab('study');
+      setStudySubTab('genfa');
     } else {
       setActiveTab(target as TabType);
     }

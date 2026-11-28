@@ -20,7 +20,7 @@ import { formatCurrency, formatThaiDate } from '../utils/calculations';
 import { TabType } from './BottomNav';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export type NavTarget = TabType | 'matrix' | 'transactions' | 'amanah' | 'quran';
+export type NavTarget = TabType | 'matrix' | 'transactions' | 'amanah' | 'quran' | 'genfa';
 
 interface DashboardViewProps {
   data: AppData;

@@ -48,9 +48,9 @@ export const translations: Translations = {
 
   // Navigation Tabs
   tabDashboard: {
-    th: 'สรุปภาพรวม',
-    en: 'Overview',
-    ar: 'لوحة التحكم'
+    th: 'หน้าแรก',
+    en: 'Home',
+    ar: 'الرئيسية'
   },
   tabFinance: {
     th: 'การเงิน',
@@ -113,6 +113,28 @@ export const translations: Translations = {
     th: 'กุรอาน & ตัฟซีร',
     en: 'Quran & Tafseer',
     ar: 'القرآن والتفسير'
+  },
+  subTabGenfa: {
+    th: 'คลังความรู้ GenFa',
+    en: 'GenFa Library',
+    ar: 'منصة GenFa'
+  },
+
+  // GenFa View
+  genfaTitle: {
+    th: 'GenFa คลังความรู้ & สื่อการสอน',
+    en: 'GenFa Islamic Knowledge Hub',
+    ar: 'منصة GenFa للمعرفة والوسائط الإسلامية'
+  },
+  genfaSubtitle: {
+    th: 'บทความอิสลามร่วมสมัย แผนภาพ E-Book และเกร็ดความรู้สำหรับหะละเกาะฮฺ',
+    en: 'Contemporary Islamic articles, infographics, E-Books, and study resources',
+    ar: 'مقالات إسلامية معاصرة، خرائط توضيحية، كتب إلكترونية، وفوائد علمية'
+  },
+  openGenFa: {
+    th: 'เปิดเว็บไซต์ GenFa.co',
+    en: 'Open GenFa.co',
+    ar: 'فتح موقع GenFa.co'
   },
 
   // Quran & Tafseer View
