@@ -20,11 +20,13 @@ import { formatCurrency, formatThaiDate } from '../utils/calculations';
 import { TabType } from './BottomNav';
 import { useLanguage } from '../i18n/LanguageContext';
 
+export type NavTarget = TabType | 'matrix' | 'transactions' | 'amanah' | 'quran';
+
 interface DashboardViewProps {
   data: AppData;
   summary: GroupFinancialSummary;
   isAdmin: boolean;
-  onNavigateTab: (tab: TabType) => void;
+  onNavigateTab: (tab: NavTarget) => void;
   onOpenSessionModal: () => void;
 }
 

@@ -7,13 +7,11 @@ import { calculateGroupSummary } from './utils/calculations';
 // Components
 import { Header } from './components/Header';
 import { BottomNav, TabType } from './components/BottomNav';
-import { DashboardView } from './components/DashboardView';
-import { MatrixView } from './components/MatrixView';
-import { TransactionsView } from './components/TransactionsView';
+import { DashboardView, NavTarget } from './components/DashboardView';
+import { FinanceView } from './components/FinanceView';
 import { AttendanceView } from './components/AttendanceView';
-import { AmanahView } from './components/AmanahView';
+import { StudyView } from './components/StudyView';
 import { MembersView } from './components/MembersView';
-import { QuranView } from './components/QuranView';
 import { AdminPinModal } from './components/AdminPinModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SessionModal } from './components/SessionModal';
@@ -26,6 +24,27 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const [financeSubTab, setFinanceSubTab] = useState<'matrix' | 'transactions'>('matrix');
+  const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran'>('amanah');
+
+  const handleNavigateTab = (target: NavTarget) => {
+    if (target === 'matrix') {
+      setActiveTab('finance');
+      setFinanceSubTab('matrix');
+    } else if (target === 'transactions') {
+      setActiveTab('finance');
+      setFinanceSubTab('transactions');
+    } else if (target === 'amanah') {
+      setActiveTab('study');
+      setStudySubTab('amanah');
+    } else if (target === 'quran') {
+      setActiveTab('study');
+      setStudySubTab('quran');
+    } else {
+      setActiveTab(target as TabType);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Admin Auth State (เก็บ PIN ใน sessionStorage ของแท็บปัจจุบันเท่านั้น)
   const [adminPin, setAdminPin] = useState<string>(() => {
@@ -94,16 +113,13 @@ export const App: React.FC = () => {
             data={data}
             summary={groupSummary}
             isAdmin={isAdmin}
-            onNavigateTab={(tab) => {
-              setActiveTab(tab);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onNavigateTab={handleNavigateTab}
             onOpenSessionModal={() => setIsSessionModalOpen(true)}
           />
         )}
 
-        {activeTab === 'matrix' && (
-          <MatrixView
+        {activeTab === 'finance' && (
+          <FinanceView
             data={data}
             onSelectMember={(m) => {
               setSelectedMember(m);
@@ -112,16 +128,11 @@ export const App: React.FC = () => {
             onOpenSessionModal={() => setIsSessionModalOpen(true)}
             onSelectSession={setSelectedSessionForEdit}
             isAdmin={isAdmin}
-          />
-        )}
-
-        {activeTab === 'transactions' && (
-          <TransactionsView
-            data={data}
-            isAdmin={isAdmin}
             adminPin={adminPin}
             onOpenAdminModal={() => setIsAdminModalOpen(true)}
             onRefreshData={loadData}
+            subTab={financeSubTab}
+            onSubTabChange={setFinanceSubTab}
           />
         )}
 
@@ -137,16 +148,14 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'amanah' && (
-          <AmanahView
+        {activeTab === 'study' && (
+          <StudyView
             data={data}
             adminPin={adminPin}
             onRefreshData={loadData}
+            subTab={studySubTab}
+            onSubTabChange={setStudySubTab}
           />
-        )}
-
-        {activeTab === 'quran' && (
-          <QuranView />
         )}
 
         {activeTab === 'members' && (

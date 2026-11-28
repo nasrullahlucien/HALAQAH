@@ -52,6 +52,11 @@ export const translations: Translations = {
     en: 'Overview',
     ar: 'لوحة التحكم'
   },
+  tabFinance: {
+    th: 'การเงิน',
+    en: 'Finance',
+    ar: 'المالية'
+  },
   tabMatrix: {
     th: 'ตารางเงิน',
     en: 'Matrix',
@@ -67,6 +72,11 @@ export const translations: Translations = {
     en: 'Attendance',
     ar: 'الحضور'
   },
+  tabStudy: {
+    th: 'วิชาการ',
+    en: 'Study',
+    ar: 'الدراسة'
+  },
   tabAmanah: {
     th: 'อามานะฮ์',
     en: 'Amanah',
@@ -81,6 +91,28 @@ export const translations: Translations = {
     th: 'สมาชิก',
     en: 'Members',
     ar: 'الأعضاء'
+  },
+
+  // Sub-tabs for Finance & Study
+  subTabMatrix: {
+    th: 'ตารางเงินรวม',
+    en: 'Payment Matrix',
+    ar: 'جدول الاشتراكات'
+  },
+  subTabTransactions: {
+    th: 'บันทึกรับ-จ่าย',
+    en: 'Income & Expense',
+    ar: 'المقبوضات والمصروفات'
+  },
+  subTabAmanah: {
+    th: 'อามานะฮ์',
+    en: 'Amanah Duties',
+    ar: 'تكليفات الأمانة'
+  },
+  subTabQuran: {
+    th: 'กุรอาน & ตัฟซีร',
+    en: 'Quran & Tafseer',
+    ar: 'القرآن والتفسير'
   },
 
   // Quran & Tafseer View
