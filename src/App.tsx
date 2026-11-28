@@ -13,6 +13,7 @@ import { TransactionsView } from './components/TransactionsView';
 import { AttendanceView } from './components/AttendanceView';
 import { AmanahView } from './components/AmanahView';
 import { MembersView } from './components/MembersView';
+import { QuranView } from './components/QuranView';
 import { AdminPinModal } from './components/AdminPinModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SessionModal } from './components/SessionModal';
@@ -142,6 +143,10 @@ export const App: React.FC = () => {
             adminPin={adminPin}
             onRefreshData={loadData}
           />
+        )}
+
+        {activeTab === 'quran' && (
+          <QuranView />
         )}
 
         {activeTab === 'members' && (

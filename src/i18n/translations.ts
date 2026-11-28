@@ -72,10 +72,52 @@ export const translations: Translations = {
     en: 'Amanah',
     ar: 'الأمانة والتكليف'
   },
+  tabQuran: {
+    th: 'กุรอาน',
+    en: 'Quran',
+    ar: 'القرآن'
+  },
   tabMembers: {
     th: 'สมาชิก',
     en: 'Members',
     ar: 'الأعضاء'
+  },
+
+  // Quran & Tafseer View
+  quranTitle: {
+    th: 'อัลกุรอาน & ตัฟซีร',
+    en: 'Quran & Tafseer',
+    ar: 'القرآن والتفسير'
+  },
+  quranSubtitle: {
+    th: 'คลังการศึกษาอัลกุรอาน มุศหัฟ เสียงอ่านกอรี และตำราตัฟซีรภาษาไทย',
+    en: 'Quran recitation, Thai translation, and Tafseer study library',
+    ar: 'تلاوة القرآن الكريم وترجمة معانيه وكتب التفسير باللغة التايلاندية'
+  },
+  quranTafseerMode: {
+    th: 'ตัฟซีร (คำอธิบาย)',
+    en: 'Tafseer Books',
+    ar: 'كتب التفسير'
+  },
+  quranReadMode: {
+    th: 'อ่าน & ฟังเสียง',
+    en: 'Read & Listen',
+    ar: 'قراءة واستماع'
+  },
+  quranOpenInNewTab: {
+    th: 'เปิดในแท็บใหม่',
+    en: 'Open in new tab',
+    ar: 'فتحใน تبويب جديد'
+  },
+  quranReload: {
+    th: 'โหลดใหม่',
+    en: 'Reload',
+    ar: 'إعادة التحميل'
+  },
+  quranFullscreen: {
+    th: 'เต็มจอ',
+    en: 'Fullscreen',
+    ar: 'ملء الشاشة'
   },
 
   // Dashboard View
