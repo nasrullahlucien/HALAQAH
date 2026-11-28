@@ -11,7 +11,8 @@ import {
   BookMarked,
   Lightbulb,
   Sparkles,
-  Info
+  Info,
+  X
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { SURAHS, SurahItem } from '../data/surahs';
@@ -238,34 +239,35 @@ export const QuranView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+              {/* ปุ่มขยายเต็มจอ (สีเด่นชัด มีสัญลักษณ์และข้อความชัดเจน) */}
+              <button
+                onClick={() => setIsFullscreen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95"
+                title={t('quranFullscreen')}
+              >
+                <Maximize2 size={14} className="text-emerald-100" />
+                <span>{t('quranFullscreen')}</span>
+              </button>
+
               {/* ปุ่มเปิดเว็บตรงในแท็บใหม่ */}
               <a
                 href={selectedBook.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors border border-slate-200"
                 title={t('quranOpenInNewTab')}
               >
-                <ExternalLink size={13} />
+                <ExternalLink size={13} className="text-slate-500" />
                 <span>{t('quranOpenInNewTab')}</span>
               </a>
 
               {/* ปุ่มรีโหลด iframe */}
               <button
                 onClick={() => setIframeKey((prev) => prev + 1)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors border border-slate-200"
                 title={t('quranReload')}
               >
-                <RotateCw size={15} />
-              </button>
-
-              {/* ปุ่มขยายเต็มจอ */}
-              <button
-                onClick={() => setIsFullscreen(!isFullscreen)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
-                title={isFullscreen ? 'ย่อหน้าต่าง' : t('quranFullscreen')}
-              >
-                {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                <RotateCw size={14} />
               </button>
             </div>
           </div>
@@ -274,30 +276,70 @@ export const QuranView: React.FC = () => {
           <div 
             className={`transition-all duration-200 overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-sm ${
               isFullscreen 
-                ? 'fixed inset-0 z-50 rounded-none border-none p-2 sm:p-4 bg-slate-900/40 backdrop-blur-xs flex flex-col' 
+                ? 'fixed inset-0 z-50 rounded-none border-none bg-slate-950 flex flex-col' 
                 : 'relative h-[720px]'
             }`}
           >
+            {/* แถบส่วนหัวเมื่อเปิดโหมดเต็มจอ */}
             {isFullscreen && (
-              <div className="flex items-center justify-between pb-2 text-white px-2">
-                <span className="text-sm font-bold">{selectedBook.title}</span>
-                <button
-                  onClick={() => setIsFullscreen(false)}
-                  className="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-xs font-bold"
-                >
-                  ปิดโหมดเต็มจอ ✕
-                </button>
-              </div>
+              <header className="bg-slate-900 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between text-white shrink-0 z-10 shadow-lg">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  <span className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">
+                    <BookOpen size={16} />
+                  </span>
+                  <div className="truncate">
+                    <span className="text-xs sm:text-sm font-bold block truncate">{selectedBook.title}</span>
+                    <span className="text-[10px] text-slate-400 hidden sm:inline">{selectedBook.author}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={selectedBook.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+                  >
+                    <ExternalLink size={13} />
+                    <span>{t('quranOpenInNewTab')}</span>
+                  </a>
+
+                  {/* ปุ่มปิดโหมดเต็มจอ: สีแดงสะดุดตา สัญลักษณ์ชัดเจน */}
+                  <button
+                    onClick={() => setIsFullscreen(false)}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-rose-900/40 transition-all active:scale-95"
+                    title="ปิดโหมดเต็มจอ"
+                  >
+                    <Minimize2 size={15} />
+                    <span>ปิดโหมดเต็มจอ</span>
+                    <X size={15} className="opacity-90" />
+                  </button>
+                </div>
+              </header>
             )}
 
-            <iframe
-              key={iframeKey}
-              src={selectedBook.url}
-              title={selectedBook.title}
-              className="w-full h-full border-none rounded-xl bg-white"
-              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
-              loading="lazy"
-            />
+            <div className="relative flex-1 w-full h-full bg-white">
+              {/* ปุ่มปิดลอยฉุกเฉินมุมบนขวาสำหรับหน้าจอมือถือในโหมดเต็มจอ */}
+              {isFullscreen && (
+                <button
+                  onClick={() => setIsFullscreen(false)}
+                  className="sm:hidden absolute top-3 right-3 z-30 flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xl shadow-rose-950/50 border border-white/40"
+                  title="ปิดโหมดเต็มจอ"
+                >
+                  <X size={14} />
+                  <span>ปิดเต็มจอ</span>
+                </button>
+              )}
+
+              <iframe
+                key={iframeKey}
+                src={selectedBook.url}
+                title={selectedBook.title}
+                className="w-full h-full border-none bg-white"
+                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                loading="lazy"
+              />
+            </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs flex items-start gap-2">
