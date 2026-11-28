@@ -207,8 +207,43 @@ export const translations: Translations = {
   },
   quickActions: {
     th: 'เมนูลัด',
-    en: 'Quick Actions',
-    ar: 'إجراءات سريعة'
+    en: 'Quick Shortcuts',
+    ar: 'روابط سريعة'
+  },
+  quickAttendance: {
+    th: 'เช็คชื่อเข้าพบ',
+    en: 'Attendance',
+    ar: 'تسجيل الحضور'
+  },
+  quickAmanah: {
+    th: 'อามานะฮ์สัปดาห์นี้',
+    en: 'Weekly Amanah',
+    ar: 'تكليفات الأسبوع'
+  },
+  quickQuran: {
+    th: 'กุรอาน & ตัฟซีร',
+    en: 'Quran & Tafseer',
+    ar: 'القرآن والتفسير'
+  },
+  quickGenfa: {
+    th: 'คลังความรู้ GenFa',
+    en: 'GenFa Library',
+    ar: 'منصة GenFa'
+  },
+  quickFinance: {
+    th: 'ตารางเงินกองกลาง',
+    en: 'Finance Matrix',
+    ar: 'جدول الاشتراكات'
+  },
+  quickMembers: {
+    th: 'รายชื่อสมาชิก',
+    en: 'Members',
+    ar: 'دليل الأعضاء'
+  },
+  adminQuickTitle: {
+    th: 'การจัดการด่วน (เหรัญญิก)',
+    en: 'Treasurer Actions',
+    ar: 'إجراءات أمين الصندوق'
   },
   addSession: {
     th: 'เพิ่มงวดนัด',

@@ -6,14 +6,16 @@ import {
   AlertTriangle,
   Users,
   Calendar,
-  CheckCircle,
-  Receipt,
   ArrowUpRight,
   ArrowDownLeft,
   CalendarPlus,
   BookOpen,
   Copy,
-  Check
+  Check,
+  CheckSquare,
+  ClipboardList,
+  Globe,
+  Sparkles
 } from 'lucide-react';
 import { AppData, GroupFinancialSummary } from '../types';
 import { formatCurrency, formatThaiDate } from '../utils/calculations';
@@ -259,63 +261,131 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* 3. ปุ่มเมนูลัดสำหรับผู้ดูแล (Quick Actions) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            {t('quickActions')} {isAdmin ? `(${t('roleTreasurer')})` : ''}
+      {/* 3. เมนูลัด (Quick Shortcuts - 6 ปุ่มหลักสำหรับทุกคน) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles size={14} className="text-amber-500" />
+            <span>{t('quickActions')}</span>
           </h3>
-          {isAdmin && (
-            <button
-              onClick={onOpenSessionModal}
-              className="inline-flex items-center gap-1 text-xs text-emerald-700 font-semibold hover:underline"
-            >
-              <CalendarPlus size={14} /> {t('addSession')}
-            </button>
-          )}
+          <span className="text-[11px] text-slate-400">เข้าถึงเร็วในคลิกเดียว</span>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
-          <button
-            onClick={() => onNavigateTab('transactions')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition-colors active:scale-95"
-          >
-            <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center mb-1.5 shadow-xs">
-              <ArrowDownLeft size={18} />
-            </div>
-            <span className="text-[11px] font-semibold">{t('btnIncome')}</span>
-          </button>
-
-          <button
-            onClick={() => onNavigateTab('transactions')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 transition-colors active:scale-95"
-          >
-            <div className="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center mb-1.5 shadow-xs">
-              <ArrowUpRight size={18} />
-            </div>
-            <span className="text-[11px] font-semibold">{t('btnExpense')}</span>
-          </button>
-
+        {/* 6 ปุ่มลัด: 2 แถว x 3 คอลัมน์บนมือถือ / 6 คอลัมน์บนจอใหญ่ */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
+          {/* 1. เช็คชื่อเข้าพบ */}
           <button
             onClick={() => onNavigateTab('attendance')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 transition-colors active:scale-95"
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 border border-blue-100 transition-all active:scale-95 group shadow-2xs"
           >
-            <div className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center mb-1.5 shadow-xs">
-              <CheckCircle size={18} />
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <CheckSquare size={19} />
             </div>
-            <span className="text-[11px] font-semibold">{t('btnAttendance')}</span>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickAttendance')}
+            </span>
           </button>
 
+          {/* 2. อามานะฮ์สัปดาห์นี้ */}
+          <button
+            onClick={() => onNavigateTab('amanah')}
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 border border-amber-100 transition-all active:scale-95 group shadow-2xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <ClipboardList size={19} />
+            </div>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickAmanah')}
+            </span>
+          </button>
+
+          {/* 3. กุรอาน & ตัฟซีร */}
+          <button
+            onClick={() => onNavigateTab('quran')}
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 border border-emerald-100 transition-all active:scale-95 group shadow-2xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <BookOpen size={19} />
+            </div>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickQuran')}
+            </span>
+          </button>
+
+          {/* 4. คลังความรู้ GenFa */}
+          <button
+            onClick={() => onNavigateTab('genfa')}
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-teal-50/70 hover:bg-teal-100/80 text-teal-900 border border-teal-100 transition-all active:scale-95 group shadow-2xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <Globe size={19} />
+            </div>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickGenfa')}
+            </span>
+          </button>
+
+          {/* 5. ตารางเงินกองกลาง */}
           <button
             onClick={() => onNavigateTab('matrix')}
-            className="flex flex-col items-center justify-center p-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 transition-colors active:scale-95"
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-purple-50/70 hover:bg-purple-100/80 text-purple-900 border border-purple-100 transition-all active:scale-95 group shadow-2xs"
           >
-            <div className="w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center mb-1.5 shadow-xs">
-              <Receipt size={18} />
+            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <Wallet size={19} />
             </div>
-            <span className="text-[11px] font-semibold">{t('btnMatrix')}</span>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickFinance')}
+            </span>
+          </button>
+
+          {/* 6. รายชื่อสมาชิก */}
+          <button
+            onClick={() => onNavigateTab('members')}
+            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-slate-100/70 hover:bg-slate-200/80 text-slate-900 border border-slate-200 transition-all active:scale-95 group shadow-2xs"
+          >
+            <div className="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
+              <Users size={19} />
+            </div>
+            <span className="text-xs font-bold text-center leading-tight">
+              {t('quickMembers')}
+            </span>
           </button>
         </div>
+
+        {/* แถบการจัดการด่วนสำหรับผู้ดูแล (เหรัญญิก) */}
+        {isAdmin && (
+          <div className="pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+              <span>👑 {t('adminQuickTitle')}:</span>
+            </span>
+
+            <div className="flex items-center gap-1.5 text-xs">
+              <button
+                onClick={onOpenSessionModal}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100/80 text-emerald-800 hover:bg-emerald-200 font-semibold transition-colors"
+              >
+                <CalendarPlus size={13} />
+                <span>{t('addSession')}</span>
+              </button>
+
+              <button
+                onClick={() => onNavigateTab('transactions')}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold transition-colors shadow-2xs"
+              >
+                <ArrowDownLeft size={13} />
+                <span>+ {t('btnIncome')}</span>
+              </button>
+
+              <button
+                onClick={() => onNavigateTab('transactions')}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-semibold transition-colors shadow-2xs"
+              >
+                <ArrowUpRight size={13} />
+                <span>- {t('btnExpense')}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 4. นัดหมายล่าสุด (Latest Session) */}
