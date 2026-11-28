@@ -16,9 +16,9 @@ export const translations: Translations = {
     ar: 'نظام تسجيل الحلقة'
   },
   appSubtitle: {
-    th: 'ระบบบันทึกการเงินและการเข้าพบ',
-    en: 'Financial & Attendance Management',
-    ar: 'إدارة المالية والحضور'
+    th: 'การเงิน • เช็คชื่อ • วิชาการ',
+    en: 'Finance • Attendance • Study',
+    ar: 'المالية • الحضور • الدراسة'
   },
   offlineMode: {
     th: 'ออฟไลน์',
@@ -209,6 +209,41 @@ export const translations: Translations = {
     th: 'เมนูลัด',
     en: 'Quick Shortcuts',
     ar: 'روابط سريعة'
+  },
+  quickAccessHint: {
+    th: 'เข้าถึงเร็วในคลิกเดียว',
+    en: 'One-tap access',
+    ar: 'وصول سريع بنقرة واحدة'
+  },
+  unitPeople: {
+    th: 'คน',
+    en: 'people',
+    ar: 'أشخاص'
+  },
+  allPaidUp: {
+    th: 'ชำระครบทุกคน 100% ✨',
+    en: 'All members paid 100% ✨',
+    ar: 'جميع الأعضاء سددوا 100% ✨'
+  },
+  noFeeSessionBadge: {
+    th: 'งดเก็บเงิน (พบปะอย่างเดียว)',
+    en: 'No fee (Meeting only)',
+    ar: 'بدون اشتراك (لقاء فقط)'
+  },
+  defaultSessionTopic: {
+    th: 'พบปะกลุ่มหะละเกาะฮฺ',
+    en: 'Halaqah Gathering',
+    ar: 'لقاء الحلقة'
+  },
+  defaultPaymentNote: {
+    th: 'ชำระเงินหะละเกาะฮฺ',
+    en: 'Halaqah Contribution',
+    ar: 'اشتراك الحلقة'
+  },
+  moreRolesCount: {
+    th: '+ อีก {count} หน้าที่ (แตะเพื่อดูทั้งหมด)',
+    en: '+ {count} more roles (tap to view all)',
+    ar: '+ {count} مهام أخرى (انقر لعرض الكل)'
   },
   quickAttendance: {
     th: 'เช็คชื่อเข้าพบ',

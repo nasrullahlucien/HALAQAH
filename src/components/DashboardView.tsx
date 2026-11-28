@@ -4,6 +4,7 @@ import {
   TrendingUp,
   TrendingDown,
   AlertTriangle,
+  CheckCircle2,
   Users,
   Calendar,
   ArrowUpRight,
@@ -22,7 +23,15 @@ import { formatCurrency, formatThaiDate } from '../utils/calculations';
 import { TabType } from './BottomNav';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export type NavTarget = TabType | 'matrix' | 'transactions' | 'amanah' | 'quran' | 'genfa';
+export type NavTarget =
+  | TabType
+  | 'matrix'
+  | 'transactions'
+  | 'transactions_expense'
+  | 'transactions_history'
+  | 'amanah'
+  | 'quran'
+  | 'genfa';
 
 interface DashboardViewProps {
   data: AppData;
@@ -41,7 +50,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const { t } = useLanguage();
   const [copiedLine, setCopiedLine] = useState(false);
-  const latestAmanah = data.amanah && data.amanah.length > 0 ? data.amanah[0] : null;
+
+  // เรียงลำดับอามานะฮ์ตามวันที่จริง (ใหม่สุดอยู่บนสุด)
+  const latestAmanah =
+    data.amanah && data.amanah.length > 0
+      ? [...data.amanah].sort((a, b) => b.session_date.localeCompare(a.session_date))[0]
+      : null;
 
   const handleQuickCopyLine = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -76,7 +90,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
     if (latestAmanah.general_tasks?.length) {
       msg += `\n✅✅ ภารกิจผู้ศรัทธา\n`;
-      latestAmanah.general_tasks.forEach((t) => (msg += `✍️ ${t}\n`));
+      latestAmanah.general_tasks.forEach((task) => (msg += `✍️ ${task}\n`));
     }
     if (latestAmanah.location) msg += `\n🏍️🚙🚲 สถานที่ ${latestAmanah.location}\n`;
     if (latestAmanah.note) msg += `\n** ${latestAmanah.note} **`;
@@ -85,26 +99,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setCopiedLine(true);
     setTimeout(() => setCopiedLine(false), 2000);
   };
-  // งวดล่าสุด หรือนัดหมายครั้งถัดไป
-  const latestSession = data.sessions.length > 0 
-    ? data.sessions[data.sessions.length - 1]
-    : null;
+
+  // เรียงลำดับงวดนัดหมายตามวันที่จริง (ใหม่สุดอยู่บนสุด)
+  const latestSession =
+    data.sessions.length > 0
+      ? [...data.sessions].sort((a, b) => b.session_date.localeCompare(a.session_date))[0]
+      : null;
 
   // รวมรายการเคลื่อนไหว 5 รายการล่าสุด (รับ และ จ่าย)
   const combinedActivities = [
-    ...data.payments.map(p => {
-      const member = data.members.find(m => m.member_id === p.member_id);
+    ...data.payments.map((p) => {
+      const member = data.members.find((m) => m.member_id === p.member_id);
       return {
         id: p.payment_id,
         type: 'income' as const,
         date: p.date,
         title: `${t('tabRecordIncome')} - ${member?.name || p.member_id}`,
-        subtext: p.note || 'ชำระเงินหะละเกาะฮฺ',
+        subtext: p.note || t('defaultPaymentNote'),
         amount: p.amount,
         createdAt: p.created_at || p.date
       };
     }),
-    ...data.expenses.map(e => ({
+    ...data.expenses.map((e) => ({
       id: e.expense_id,
       type: 'expense' as const,
       date: e.date,
@@ -113,7 +129,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       amount: e.amount,
       createdAt: e.created_at || e.date
     }))
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5);
 
   return (
     <div className="space-y-4 pb-20">
@@ -163,33 +181,58 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 2. สรุปสถานะสมาชิกและยอดค้างชำระ (Alert & Overview Cards) */}
       <div className="grid grid-cols-2 gap-3">
         {/* กล่องสมาชิกค้างชำระ */}
-        <div 
+        <div
           onClick={() => onNavigateTab('matrix')}
           className={`p-4 rounded-2xl border transition-all cursor-pointer ${
             summary.overdueMembersCount > 0
               ? 'bg-rose-50/70 border-rose-200 hover:bg-rose-50'
-              : 'bg-white border-slate-200 hover:border-slate-300'
+              : 'bg-emerald-50/70 border-emerald-200 hover:bg-emerald-50'
           }`}
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-600">{t('overdue')}</span>
-            <div className={`p-1.5 rounded-lg ${summary.overdueMembersCount > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}`}>
-              <AlertTriangle size={16} />
+            <div
+              className={`p-1.5 rounded-lg ${
+                summary.overdueMembersCount > 0
+                  ? 'bg-rose-100 text-rose-700'
+                  : 'bg-emerald-100 text-emerald-700'
+              }`}
+            >
+              {summary.overdueMembersCount > 0 ? (
+                <AlertTriangle size={16} />
+              ) : (
+                <CheckCircle2 size={16} />
+              )}
             </div>
           </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className={`text-2xl font-bold ${summary.overdueMembersCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
-              {summary.overdueMembersCount}
-            </span>
-            <span className="text-xs text-slate-500">คน</span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
-            {t('overdue')}: ฿{formatCurrency(summary.totalOverdueAmount)}
-          </p>
+
+          {summary.overdueMembersCount > 0 ? (
+            <>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold text-rose-600">
+                  {summary.overdueMembersCount}
+                </span>
+                <span className="text-xs text-slate-500">{t('unitPeople')}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {t('overdue')}: ฿{formatCurrency(summary.totalOverdueAmount)}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold text-emerald-700">0</span>
+                <span className="text-xs text-emerald-600">{t('unitPeople')}</span>
+              </div>
+              <p className="text-[11px] text-emerald-700 mt-1 font-semibold">
+                {t('allPaidUp')}
+              </p>
+            </>
+          )}
         </div>
 
         {/* กล่องสมาชิกทั้งหมด */}
-        <div 
+        <div
           onClick={() => onNavigateTab('members')}
           className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all cursor-pointer"
         >
@@ -211,64 +254,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 2.5 การ์ดอามานะฮ์ประจำสัปดาห์ (Amanah Featured Card) */}
-      {latestAmanah && (
-        <div
-          onClick={() => onNavigateTab('amanah')}
-          className="bg-gradient-to-br from-amber-500/10 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 shadow-2xs hover:border-amber-400 transition-all cursor-pointer relative overflow-hidden"
-        >
-          <div className="flex items-center justify-between mb-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-2xs">
-                <BookOpen size={16} />
-              </div>
-              <div>
-                <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>{t('cardAmanahHeader')}</span>
-                  <span className="text-[10px] bg-amber-200/60 text-amber-900 font-semibold px-1.5 py-0.2 rounded-full">
-                    {formatThaiDate(latestAmanah.session_date)}
-                  </span>
-                </h3>
-                <p className="text-[11px] text-slate-500">{t('rolesSectionTitle')}</p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleQuickCopyLine}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shadow-2xs active:scale-95 ${
-                copiedLine
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              {copiedLine ? <Check size={12} /> : <Copy size={12} className="text-amber-600" />}
-              <span>{copiedLine ? t('copiedDone') : t('btnCopyLine')}</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-            {latestAmanah.assignments.slice(0, 4).map((assign, i) => {
-              const mem = data.members.find((m) => m.member_id === assign.member_id);
-              return (
-                <div key={i} className="flex items-center gap-1.5 text-slate-700 truncate">
-                  <span className="text-amber-600 font-bold">✍️</span>
-                  <span className="font-semibold text-slate-800">{assign.role}:</span>
-                  <span className="text-slate-600 truncate">อ.{mem?.name || assign.member_id}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 3. เมนูลัด (Quick Shortcuts - 6 ปุ่มหลักสำหรับทุกคน) */}
+      {/* 3. เมนูลัด (Quick Shortcuts - ย้ายขึ้นมาอยู่ด้านบนเพื่อให้เข้าถึงได้ทันที) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles size={14} className="text-amber-500" />
             <span>{t('quickActions')}</span>
           </h3>
-          <span className="text-[11px] text-slate-400">เข้าถึงเร็วในคลิกเดียว</span>
+          <span className="text-[11px] text-slate-400">{t('quickAccessHint')}</span>
         </div>
 
         {/* 6 ปุ่มลัด: 2 แถว x 3 คอลัมน์บนมือถือ / 6 คอลัมน์บนจอใหญ่ */}
@@ -377,7 +370,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
 
               <button
-                onClick={() => onNavigateTab('transactions')}
+                onClick={() => onNavigateTab('transactions_expense')}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-semibold transition-colors shadow-2xs"
               >
                 <ArrowUpRight size={13} />
@@ -388,44 +381,108 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         )}
       </div>
 
-      {/* 4. นัดหมายล่าสุด (Latest Session) */}
+      {/* 4. การ์ดอามานะฮ์ประจำสัปดาห์ (Amanah Featured Card) */}
+      {latestAmanah && (
+        <div
+          onClick={() => onNavigateTab('amanah')}
+          className="bg-gradient-to-br from-amber-500/10 via-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 shadow-2xs hover:border-amber-400 transition-all cursor-pointer relative overflow-hidden"
+        >
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-2xs">
+                <BookOpen size={16} />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>{t('cardAmanahHeader')}</span>
+                  <span className="text-[10px] bg-amber-200/60 text-amber-900 font-semibold px-1.5 py-0.2 rounded-full">
+                    {formatThaiDate(latestAmanah.session_date)}
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-500">{t('rolesSectionTitle')}</p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleQuickCopyLine}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shadow-2xs active:scale-95 ${
+                copiedLine
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              {copiedLine ? <Check size={12} /> : <Copy size={12} className="text-amber-600" />}
+              <span>{copiedLine ? t('copiedDone') : t('btnCopyLine')}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
+            {latestAmanah.assignments.slice(0, 4).map((assign, i) => {
+              const mem = data.members.find((m) => m.member_id === assign.member_id);
+              const rawName = mem?.name || assign.member_id;
+              const displayName = rawName.startsWith('อ.') ? rawName : `อ.${rawName}`;
+              return (
+                <div key={i} className="flex items-center gap-1.5 text-slate-700 truncate">
+                  <span className="text-amber-600 font-bold">✍️</span>
+                  <span className="font-semibold text-slate-800">{assign.role}:</span>
+                  <span className="text-slate-600 truncate">{displayName}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {latestAmanah.assignments.length > 4 && (
+            <div className="mt-2.5 pt-2 border-t border-amber-200/50 text-[11px] font-semibold text-amber-800 text-right">
+              {t('moreRolesCount', { count: latestAmanah.assignments.length - 4 })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. นัดหมายล่าสุด (Latest Session) */}
       {latestSession && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 shrink-0">
               <Calendar size={20} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-bold text-slate-900">
                   {t('latestSession')}: {formatThaiDate(latestSession.session_date)}
                 </span>
-                <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-medium">
-                  {t('perPerson', { amount: latestSession.amount_per_session })}
-                </span>
+                {Number(latestSession.amount_per_session) > 0 ? (
+                  <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-medium">
+                    {t('perPerson', { amount: latestSession.amount_per_session })}
+                  </span>
+                ) : (
+                  <span className="text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded font-semibold">
+                    {t('noFeeSessionBadge')}
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[200px]">
-                {latestSession.topic_or_note || 'พบปะกลุ่มหะละเกาะฮฺ'}
+              <p className="text-xs text-slate-500 mt-0.5 truncate max-w-[220px] sm:max-w-md">
+                {latestSession.topic_or_note || t('defaultSessionTopic')}
               </p>
             </div>
           </div>
           <button
             onClick={() => onNavigateTab('attendance')}
-            className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 px-3 py-1.5 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition-colors"
+            className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 px-3 py-1.5 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition-colors shrink-0"
           >
             {t('btnAttendance')}
           </button>
         </div>
       )}
 
-      {/* 5. รายการเคลื่อนไหวล่าสุด (Recent Activities) */}
+      {/* 6. รายการเคลื่อนไหวล่าสุด (Recent Activities) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             {t('recentActivities')}
           </h3>
           <button
-            onClick={() => onNavigateTab('transactions')}
+            onClick={() => onNavigateTab('transactions_history')}
             className="text-xs text-emerald-700 font-medium hover:underline"
           >
             {t('viewAll')}

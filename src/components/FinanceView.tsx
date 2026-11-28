@@ -16,6 +16,7 @@ interface FinanceViewProps {
   onRefreshData: () => Promise<void>;
   subTab: 'matrix' | 'transactions';
   onSubTabChange: (subTab: 'matrix' | 'transactions') => void;
+  transactionInitialTab?: 'income' | 'expense' | 'history';
 }
 
 export const FinanceView: React.FC<FinanceViewProps> = ({
@@ -28,7 +29,8 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   onOpenAdminModal,
   onRefreshData,
   subTab,
-  onSubTabChange
+  onSubTabChange,
+  transactionInitialTab
 }) => {
   const { t } = useLanguage();
 
@@ -94,6 +96,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
           adminPin={adminPin}
           onOpenAdminModal={onOpenAdminModal}
           onRefreshData={onRefreshData}
+          initialSubTab={transactionInitialTab}
         />
       )}
     </div>

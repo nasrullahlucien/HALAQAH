@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Wallet, CheckSquare, BookOpen, Users } from 'lucide-react';
+import { Home, Wallet, CheckSquare, BookOpen, Users } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export type TabType = 'dashboard' | 'finance' | 'attendance' | 'study' | 'members';
@@ -18,7 +18,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const { t } = useLanguage();
 
   const tabs = [
-    { id: 'dashboard' as TabType, label: t('tabDashboard'), icon: LayoutDashboard },
+    { id: 'dashboard' as TabType, label: t('tabDashboard'), icon: Home },
     { id: 'finance' as TabType, label: t('tabFinance'), icon: Wallet, badge: overdueCount > 0 ? overdueCount : undefined },
     { id: 'attendance' as TabType, label: t('tabAttendance'), icon: CheckSquare },
     { id: 'study' as TabType, label: t('tabStudy'), icon: BookOpen },

@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [financeSubTab, setFinanceSubTab] = useState<'matrix' | 'transactions'>('matrix');
+  const [transactionInitialTab, setTransactionInitialTab] = useState<'income' | 'expense' | 'history'>('income');
   const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran' | 'genfa'>('amanah');
 
   const handleNavigateTab = (target: NavTarget) => {
@@ -34,6 +35,15 @@ export const App: React.FC = () => {
     } else if (target === 'transactions') {
       setActiveTab('finance');
       setFinanceSubTab('transactions');
+      setTransactionInitialTab('income');
+    } else if (target === 'transactions_expense') {
+      setActiveTab('finance');
+      setFinanceSubTab('transactions');
+      setTransactionInitialTab('expense');
+    } else if (target === 'transactions_history') {
+      setActiveTab('finance');
+      setFinanceSubTab('transactions');
+      setTransactionInitialTab('history');
     } else if (target === 'amanah') {
       setActiveTab('study');
       setStudySubTab('amanah');
@@ -136,6 +146,7 @@ export const App: React.FC = () => {
             onRefreshData={loadData}
             subTab={financeSubTab}
             onSubTabChange={setFinanceSubTab}
+            transactionInitialTab={transactionInitialTab}
           />
         )}
 

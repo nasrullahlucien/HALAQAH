@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -21,6 +21,7 @@ interface TransactionsViewProps {
   adminPin: string;
   onOpenAdminModal: () => void;
   onRefreshData: () => void;
+  initialSubTab?: 'income' | 'expense' | 'history';
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -28,10 +29,17 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   isAdmin,
   adminPin,
   onOpenAdminModal,
-  onRefreshData
+  onRefreshData,
+  initialSubTab
 }) => {
   const { t } = useLanguage();
-  const [activeSubTab, setActiveSubTab] = useState<'income' | 'expense' | 'history'>('income');
+  const [activeSubTab, setActiveSubTab] = useState<'income' | 'expense' | 'history'>(initialSubTab || 'income');
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setActiveSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
 
   // Form State: รายรับ
   const [paymentMemberId, setPaymentMemberId] = useState(data.members[0]?.member_id || '');
