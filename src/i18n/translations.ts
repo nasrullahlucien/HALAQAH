@@ -756,6 +756,26 @@ export const translations: Translations = {
     en: 'Done',
     ar: 'تم'
   },
+  headerMenuTitle: {
+    th: 'เมนูและการตั้งค่า',
+    en: 'Menu & Settings',
+    ar: 'القائمة والإعدادات'
+  },
+  languageLabel: {
+    th: 'ภาษา',
+    en: 'Language',
+    ar: 'اللغة'
+  },
+  adminModeActiveLabel: {
+    th: 'โหมดเหรัญญิก (เข้าสู่ระบบแล้ว)',
+    en: 'Treasurer Mode (Signed in)',
+    ar: 'وضع أمين الصندوق (مفعّل)'
+  },
+  adminModeLoginLabel: {
+    th: 'เข้าสู่โหมดเหรัญญิก (ใส่ PIN)',
+    en: 'Treasurer Sign In (PIN)',
+    ar: 'دخول أمين الصندوق (رمز)'
+  },
 
   // Attendance View
   attendanceTitle: {
