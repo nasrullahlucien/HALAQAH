@@ -23,6 +23,7 @@ interface TransactionsViewProps {
   onOpenAdminModal: () => void;
   onRefreshData: () => void;
   initialSubTab?: 'income' | 'expense' | 'history';
+  initialMemberId?: string;
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -31,7 +32,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   adminPin,
   onOpenAdminModal,
   onRefreshData,
-  initialSubTab
+  initialSubTab,
+  initialMemberId
 }) => {
   const { t } = useLanguage();
 
@@ -47,7 +49,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   }, [initialSubTab]);
 
   // Form State: รายรับ
-  const [paymentMemberId, setPaymentMemberId] = useState(data.members[0]?.member_id || '');
+  const [paymentMemberId, setPaymentMemberId] = useState(
+    initialMemberId || data.members[0]?.member_id || ''
+  );
+
+  useEffect(() => {
+    if (initialMemberId) {
+      setPaymentMemberId(initialMemberId);
+    }
+  }, [initialMemberId]);
   const [paymentAmount, setPaymentAmount] = useState('20');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
   const [paymentNote, setPaymentNote] = useState('');

@@ -17,6 +17,8 @@ interface FinanceViewProps {
   subTab: 'matrix' | 'transactions';
   onSubTabChange: (subTab: 'matrix' | 'transactions') => void;
   transactionInitialTab?: 'income' | 'expense' | 'history';
+  transactionInitialMemberId?: string;
+  onQuickRecordPayment?: (memberId: string) => void;
 }
 
 export const FinanceView: React.FC<FinanceViewProps> = ({
@@ -30,7 +32,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   onRefreshData,
   subTab,
   onSubTabChange,
-  transactionInitialTab
+  transactionInitialTab,
+  transactionInitialMemberId,
+  onQuickRecordPayment
 }) => {
   const { t } = useLanguage();
 
@@ -87,6 +91,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
           onSelectMember={onSelectMember}
           onOpenSessionModal={onOpenSessionModal}
           onSelectSession={onSelectSession}
+          onQuickRecordPayment={onQuickRecordPayment}
           isAdmin={isAdmin}
         />
       ) : (
@@ -97,6 +102,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
           onOpenAdminModal={onOpenAdminModal}
           onRefreshData={onRefreshData}
           initialSubTab={transactionInitialTab}
+          initialMemberId={transactionInitialMemberId}
         />
       )}
     </div>

@@ -26,6 +26,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [financeSubTab, setFinanceSubTab] = useState<'matrix' | 'transactions'>('matrix');
   const [transactionInitialTab, setTransactionInitialTab] = useState<'income' | 'expense' | 'history' | undefined>(undefined);
+  const [transactionInitialMemberId, setTransactionInitialMemberId] = useState<string | undefined>(undefined);
   const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran' | 'genfa'>('amanah');
 
   const handleNavigateTab = (target: NavTarget) => {
@@ -147,6 +148,14 @@ export const App: React.FC = () => {
             subTab={financeSubTab}
             onSubTabChange={setFinanceSubTab}
             transactionInitialTab={transactionInitialTab}
+            transactionInitialMemberId={transactionInitialMemberId}
+            onQuickRecordPayment={(memberId) => {
+              setActiveTab('finance');
+              setFinanceSubTab('transactions');
+              setTransactionInitialTab('income');
+              setTransactionInitialMemberId(memberId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 

@@ -3,37 +3,22 @@ import { AppData, Member, Session } from '../types';
 import {
   calculateMemberSummary,
   calculateGroupSummary,
+  calculateMemberPaymentTrace,
+  CellPaymentDetail,
   formatCurrency,
   formatThaiDate
 } from '../utils/calculations';
 import { AlertCircle, CheckCircle2, Search, Copy, Check, Plus } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CellPaymentDetailModal } from './CellPaymentDetailModal';
 
 interface MatrixViewProps {
   data: AppData;
   onSelectMember: (member: Member) => void;
   onOpenSessionModal: () => void;
   onSelectSession?: (session: Session) => void;
+  onQuickRecordPayment?: (memberId: string) => void;
   isAdmin: boolean;
-}
-
-const THAI_MONTHS_SHORT = [
-  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
-];
-
-function formatShortBEDate(dateStr: string): string {
-  if (!dateStr) return '-';
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  const year = parseInt(parts[0], 10);
-  const monthIdx = parseInt(parts[1], 10) - 1;
-  const day = parseInt(parts[2], 10);
-  if (isNaN(year) || isNaN(monthIdx) || isNaN(day) || monthIdx < 0 || monthIdx > 11) {
-    return dateStr;
-  }
-  const beShort = String(year < 2400 ? year + 543 : year).slice(-2);
-  return `${day} ${THAI_MONTHS_SHORT[monthIdx]} ${beShort}`;
 }
 
 export const MatrixView: React.FC<MatrixViewProps> = ({
@@ -41,12 +26,14 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
   onSelectMember,
   onOpenSessionModal,
   onSelectSession,
+  onQuickRecordPayment,
   isAdmin
 }) => {
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'overdue' | 'advance'>('all');
   const [copiedLine, setCopiedLine] = useState(false);
+  const [selectedCellDetail, setSelectedCellDetail] = useState<CellPaymentDetail | null>(null);
 
   // เรียงลำดับ Sessions จากเก่าไปใหม่ และกรองเฉพาะงวดที่มีการเก็บเงินจริงเท่านั้น (amount_per_session > 0)
   const feeSessions = [...data.sessions]
@@ -94,6 +81,12 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
     }, 0);
   });
 
+  // แตะที่ช่องยอดเงินของสมาชิกในงวดนั้น เพื่อดูรายละเอียดการตัดยอด FIFO (จ่ายเมื่อไหร่ ยอดก้อนนั้นตัดช่องไหนบ้าง)
+  const handleCellClick = (member: Member, session: Session, sessionNumber: number) => {
+    const detail = calculateMemberPaymentTrace(member, feeSessions, data, session, sessionNumber);
+    setSelectedCellDetail(detail);
+  };
+
   // คัดลอกสรุปยอดเงินกองกลางและรายชื่อค้างชำระลง LINE
   const handleCopyFinanceLine = () => {
     const groupSummary = calculateGroupSummary(data);
@@ -122,7 +115,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* 1. แถบควบคุม ค้นหา ฟิลเตอร์ และปุ่มลัด (กระชับ ไม่ซ้ำซ้อนหัวข้อ) */}
+      {/* 1. แถบควบคุม ค้นหา ฟิลเตอร์ และปุ่มลัด */}
       <div className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5 shadow-xs">
         <div className="flex flex-col sm:flex-row gap-2">
           {/* ค้นหาชื่อ */}
@@ -205,8 +198,8 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
         </div>
       </div>
 
-      {/* คำอธิบายสัญลักษณ์สี */}
-      <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+      {/* คำอธิบายสัญลักษณ์สี + คำแนะนำการแตะดูรายละเอียด */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-slate-500 px-1">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> {t('legendPaid')}
@@ -218,57 +211,63 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> {t('legendUnpaid')}
           </span>
         </div>
-        <span className="text-[10px] text-slate-400">{t('scrollHint')}</span>
+        <span className="text-[10px] text-slate-400">
+          {t('tapCellForDetailHint')} • {t('scrollHint')}
+        </span>
       </div>
 
-      {/* 2. ตารางหลัก (Matrix Spreadsheet View) */}
+      {/* 2. ตารางหลัก (Matrix Spreadsheet View — หัวตารางกระชับแสดงเฉพาะ "งวด") */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left text-xs border-collapse min-w-[700px]">
+          <table className="w-full text-left text-xs border-collapse min-w-[620px]">
             {/* Header Row */}
             <thead>
               <tr className="bg-slate-100/90 text-slate-700 border-b border-slate-200 font-semibold">
                 {/* คอลัมน์ที่ 1: ชื่อสมาชิก (Freeze Sticky ด้านซ้าย) */}
-                <th className="sticky-col-first bg-slate-100 py-3 px-3 min-w-[135px] border-r border-slate-200 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                <th className="sticky-col-first bg-slate-100 py-2.5 px-3 min-w-[135px] border-r border-slate-200 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                   {t('colMemberName')}
                 </th>
 
-                {/* คอลัมน์ Sessions แต่ละงวดที่มีการเก็บเงิน */}
+                {/* คอลัมน์ Sessions: แสดงเฉพาะ "งวด X" + "฿20" (แตะหัวตารางเพื่อดูวันที่/แก้ไขงวด) */}
                 {feeSessions.map((session, idx) => {
                   const isLatest = session.session_date === latestFeeSessionDate;
                   return (
                     <th
                       key={session.session_id}
                       onClick={() => onSelectSession?.(session)}
-                      className={`py-2.5 px-2 text-center min-w-[82px] border-r border-slate-200 cursor-pointer transition-colors select-none ${
+                      className={`py-2 px-1.5 text-center min-w-[58px] border-r border-slate-200 cursor-pointer transition-colors select-none group ${
                         isLatest
                           ? 'bg-emerald-50/90 hover:bg-emerald-100/80'
                           : 'hover:bg-slate-200/80'
                       }`}
-                      title={formatThaiDate(session.session_date)}
+                      title={`${t('colSessionPrefix', { num: idx + 1 })} — ${formatThaiDate(
+                        session.session_date
+                      )}`}
                     >
-                      <div
-                        className={`font-bold leading-tight ${
-                          isLatest ? 'text-emerald-900' : 'text-slate-900'
-                        }`}
-                      >
-                        {formatShortBEDate(session.session_date)}
-                      </div>
-                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">
-                        {t('colSessionPrefix', { num: idx + 1 })} (฿{session.amount_per_session})
+                      <div className="flex flex-col items-center group-hover:scale-105 transition-transform">
+                        <span
+                          className={`font-bold text-xs leading-tight whitespace-nowrap ${
+                            isLatest ? 'text-emerald-900' : 'text-slate-900'
+                          }`}
+                        >
+                          {t('colSessionPrefix', { num: idx + 1 })}
+                        </span>
+                        <span className="text-[10px] font-mono text-emerald-700 bg-emerald-100/70 px-1.5 py-0.2 rounded mt-0.5 font-semibold">
+                          ฿{session.amount_per_session}
+                        </span>
                       </div>
                     </th>
                   );
                 })}
 
                 {/* คอลัมน์สรุป */}
-                <th className="py-3 px-3 text-right min-w-[85px] bg-slate-50 border-r border-slate-200">
+                <th className="py-2.5 px-3 text-right min-w-[82px] bg-slate-50 border-r border-slate-200">
                   {t('colTotalPaid')}
                 </th>
-                <th className="py-3 px-3 text-right min-w-[85px] bg-slate-50 border-r border-slate-200">
+                <th className="py-2.5 px-3 text-right min-w-[82px] bg-slate-50 border-r border-slate-200">
                   {t('colTotalExpected')}
                 </th>
-                <th className="py-3 px-3 text-center min-w-[130px] bg-slate-100 font-bold text-slate-900">
+                <th className="py-2.5 px-3 text-center min-w-[125px] bg-slate-100 font-bold text-slate-900">
                   {t('colNetBalance')}
                 </th>
               </tr>
@@ -289,14 +288,13 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                 filteredSummaries.map((item) => {
                   const m = item.member;
                   return (
-                    <tr
-                      key={m.member_id}
-                      className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                      onClick={() => onSelectMember(m)}
-                    >
-                      {/* สมาชิก (Sticky Column) */}
-                      <td className="sticky-col-first bg-white group-hover:bg-slate-50 py-2.5 px-3 border-r border-slate-200 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                        <div className="font-semibold text-slate-900 flex items-center justify-between gap-1">
+                    <tr key={m.member_id} className="hover:bg-slate-50/80 transition-colors group">
+                      {/* สมาชิก (แตะที่ชื่อเพื่อดูประวัติสมาชิก) */}
+                      <td
+                        onClick={() => onSelectMember(m)}
+                        className="sticky-col-first bg-white group-hover:bg-slate-50 py-2.5 px-3 border-r border-slate-200 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)] cursor-pointer hover:text-emerald-700"
+                      >
+                        <div className="font-semibold text-slate-900 group-hover:text-emerald-800 flex items-center justify-between gap-1">
                           <span className="truncate max-w-[100px]">{m.name}</span>
                           <span className="text-[10px] font-mono text-slate-400 shrink-0">
                             {m.member_id}
@@ -318,8 +316,8 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                         </div>
                       </td>
 
-                      {/* แต่ละ Session ที่มีการเก็บเงิน */}
-                      {feeSessions.map((session) => {
+                      {/* แต่ละงวด: แตะที่ช่องเพื่อดูรายละเอียดการตัดยอด FIFO (จ่ายวันไหน ก้อนไหน ครอบคลุมงวดไหนบ้าง) */}
+                      {feeSessions.map((session, idx) => {
                         const sStatus = item.sessionPaymentStatus[session.session_date];
                         const statusType = sStatus?.status || 'unpaid';
                         const isLatest = session.session_date === latestFeeSessionDate;
@@ -327,22 +325,28 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                         return (
                           <td
                             key={session.session_id}
-                            className={`py-2.5 px-2 text-center border-r border-slate-200 ${
-                              isLatest ? 'bg-emerald-50/25' : ''
+                            onClick={() => handleCellClick(m, session, idx + 1)}
+                            className={`py-2 px-1.5 text-center border-r border-slate-200 cursor-pointer transition-colors ${
+                              isLatest
+                                ? 'bg-emerald-50/25 hover:bg-emerald-100/50'
+                                : 'hover:bg-slate-100/80'
                             }`}
+                            title={`${m.name} • ${t('colSessionPrefix', { num: idx + 1 })} (${formatThaiDate(
+                              session.session_date
+                            )})`}
                           >
                             {statusType === 'paid' && (
-                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px] shadow-2xs">
+                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[11px] shadow-2xs transition-colors active:scale-95">
                                 ฿{sStatus.allocatedAmount}
                               </span>
                             )}
                             {statusType === 'partial' && (
-                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">
+                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-[11px] transition-colors active:scale-95">
                                 ฿{sStatus.allocatedAmount}
                               </span>
                             )}
                             {statusType === 'unpaid' && (
-                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-rose-50 text-rose-500 font-medium text-[11px] border border-rose-200">
+                              <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 font-medium text-[11px] border border-rose-200 transition-colors active:scale-95">
                                 {t('legendUnpaid')}
                               </span>
                             )}
@@ -351,17 +355,26 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                       })}
 
                       {/* ยอดจ่ายแล้ว */}
-                      <td className="py-2.5 px-3 text-right border-r border-slate-200 font-medium text-slate-700 bg-slate-50/50">
+                      <td
+                        onClick={() => onSelectMember(m)}
+                        className="py-2.5 px-3 text-right border-r border-slate-200 font-medium text-slate-700 bg-slate-50/50 cursor-pointer"
+                      >
                         ฿{formatCurrency(item.totalPaid)}
                       </td>
 
                       {/* ยอดควรจ่าย */}
-                      <td className="py-2.5 px-3 text-right border-r border-slate-200 text-slate-500 bg-slate-50/50">
+                      <td
+                        onClick={() => onSelectMember(m)}
+                        className="py-2.5 px-3 text-right border-r border-slate-200 text-slate-500 bg-slate-50/50 cursor-pointer"
+                      >
                         ฿{formatCurrency(item.totalExpected)}
                       </td>
 
                       {/* ช่องสรุปส่วนต่าง (แดงเมื่อค้าง) */}
-                      <td className="py-2 px-2 text-center">
+                      <td
+                        onClick={() => onSelectMember(m)}
+                        className="py-2 px-2 text-center cursor-pointer"
+                      >
                         {item.isOverdue ? (
                           <div className="py-1 px-2 rounded-xl bg-rose-100 border border-rose-300 text-rose-700 text-center font-bold">
                             <div className="text-xs">
@@ -403,7 +416,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                 {sessionTotalCollected.map((amount, idx) => (
                   <td
                     key={idx}
-                    className="py-3 px-2 text-center border-r border-slate-300 font-mono text-emerald-700"
+                    className="py-3 px-1.5 text-center border-r border-slate-300 font-mono text-emerald-700 text-[11px]"
                   >
                     ฿{formatCurrency(amount)}
                   </td>
@@ -434,6 +447,19 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Modal รายละเอียดการตัดยอด FIFO เมื่อกดที่ช่อง ฿20 / บางส่วน / ค้าง */}
+      <CellPaymentDetailModal
+        detail={selectedCellDetail}
+        isAdmin={isAdmin}
+        onClose={() => setSelectedCellDetail(null)}
+        onViewMemberProfile={() => {
+          if (selectedCellDetail) {
+            onSelectMember(selectedCellDetail.member);
+          }
+        }}
+        onQuickRecordPayment={onQuickRecordPayment}
+      />
     </div>
   );
 };

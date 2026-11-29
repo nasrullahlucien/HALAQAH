@@ -177,6 +177,179 @@ export function calculateGroupSummary(data: AppData): GroupFinancialSummary {
   };
 }
 
+export interface PaymentAllocationSlice {
+  sessionDate: string;
+  sessionNumber: number;
+  amountAllocated: number;
+}
+
+export interface FundingSourceTrace {
+  sourceType: 'initial_balance' | 'payment';
+  paymentId?: string;
+  date: string;
+  totalAmount: number;
+  note: string;
+  allocations: PaymentAllocationSlice[];
+  remainingAdvance: number;
+}
+
+export interface SessionContribution {
+  source: FundingSourceTrace;
+  amountForThisSession: number;
+}
+
+export interface CellPaymentDetail {
+  member: Member;
+  session: Session;
+  sessionNumber: number;
+  status: 'paid' | 'partial' | 'unpaid';
+  allocatedAmount: number;
+  requiredAmount: number;
+  contributions: SessionContribution[];
+}
+
+/**
+ * ไล่ร่องรอยการตัดยอดแบบ FIFO (Payment Trace) เพื่อดูว่างวดไหนถูกตัดมาจากบิลจ่ายเงินครั้งไหนบ้าง
+ * และบิลนั้นถูกนำไปตัดครอบคลุมงวดใดบ้าง
+ */
+export function calculateMemberPaymentTrace(
+  member: Member,
+  feeSessions: Session[],
+  data: AppData,
+  targetSession: Session,
+  targetSessionNumber: number
+): CellPaymentDetail {
+  const sortedSessions = [...feeSessions].sort((a, b) =>
+    a.session_date.localeCompare(b.session_date)
+  );
+
+  // 1. รวบรวมแหล่งเงินทั้งหมดเรียงตามลำดับเวลาก่อน-หลัง (ยอดยกมา -> บิลจ่ายเงินเรียงตามวันที่)
+  const sources: { trace: FundingSourceTrace; available: number }[] = [];
+
+  const initialBal = Number(member.initial_balance) || 0;
+  if (initialBal > 0) {
+    sources.push({
+      trace: {
+        sourceType: 'initial_balance',
+        date: member.created_at || '',
+        totalAmount: initialBal,
+        note: '',
+        allocations: [],
+        remainingAdvance: 0
+      },
+      available: initialBal
+    });
+  }
+
+  const memberPayments = data.payments
+    .filter((p) => p.member_id === member.member_id && (Number(p.amount) || 0) > 0)
+    .sort((a, b) => {
+      const dateCmp = a.date.localeCompare(b.date);
+      if (dateCmp !== 0) return dateCmp;
+      return (a.created_at || '').localeCompare(b.created_at || '');
+    });
+
+  memberPayments.forEach((p) => {
+    const amt = Number(p.amount) || 0;
+    sources.push({
+      trace: {
+        sourceType: 'payment',
+        paymentId: p.payment_id,
+        date: p.date,
+        totalAmount: amt,
+        note: p.note || '',
+        allocations: [],
+        remainingAdvance: 0
+      },
+      available: amt
+    });
+  });
+
+  // 2. หักรายจ่ายเฉพาะคนที่หักจากยอดสะสมสมาชิกก่อน (ให้ตรงกับ calculateMemberSummary 100%)
+  let deductionsLeft = data.expenses
+    .filter(
+      (e) =>
+        e.expense_type === 'individual' &&
+        e.member_id === member.member_id &&
+        e.deduct_from === 'member_balance'
+    )
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+  for (const s of sources) {
+    if (deductionsLeft <= 0) break;
+    const deduct = Math.min(s.available, deductionsLeft);
+    s.available -= deduct;
+    deductionsLeft -= deduct;
+  }
+
+  // 3. จำลองการตัดยอด FIFO ทีละงวด และบันทึกว่าแหล่งเงินไหนไปตัดงวดไหนบ้าง
+  const sessionContributionsMap: Record<string, SessionContribution[]> = {};
+  const sessionAllocatedMap: Record<string, number> = {};
+
+  let sourceIdx = 0;
+
+  sortedSessions.forEach((session, idx) => {
+    const sessionNum = idx + 1;
+    const required = Number(session.amount_per_session) || 0;
+    let remainingNeeded = required;
+    const contributions: SessionContribution[] = [];
+
+    while (remainingNeeded > 0 && sourceIdx < sources.length) {
+      const currentSource = sources[sourceIdx];
+      if (currentSource.available <= 0) {
+        sourceIdx++;
+        continue;
+      }
+
+      const take = Math.min(currentSource.available, remainingNeeded);
+      currentSource.available -= take;
+      remainingNeeded -= take;
+
+      currentSource.trace.allocations.push({
+        sessionDate: session.session_date,
+        sessionNumber: sessionNum,
+        amountAllocated: take
+      });
+
+      contributions.push({
+        source: currentSource.trace,
+        amountForThisSession: take
+      });
+
+      if (currentSource.available <= 0) {
+        sourceIdx++;
+      }
+    }
+
+    sessionContributionsMap[session.session_date] = contributions;
+    sessionAllocatedMap[session.session_date] = required - remainingNeeded;
+  });
+
+  // 4. บันทึกเงินที่เหลือเป็นยอดจ่ายล่วงหน้าของแต่ละแหล่งเงิน
+  sources.forEach((s) => {
+    s.trace.remainingAdvance = s.available;
+  });
+
+  const requiredAmount = Number(targetSession.amount_per_session) || 0;
+  const allocatedAmount = sessionAllocatedMap[targetSession.session_date] || 0;
+  const status: 'paid' | 'partial' | 'unpaid' =
+    allocatedAmount >= requiredAmount && requiredAmount > 0
+      ? 'paid'
+      : allocatedAmount > 0
+      ? 'partial'
+      : 'unpaid';
+
+  return {
+    member,
+    session: targetSession,
+    sessionNumber: targetSessionNumber,
+    status,
+    allocatedAmount,
+    requiredAmount,
+    contributions: sessionContributionsMap[targetSession.session_date] || []
+  };
+}
+
 /**
  * Format ตัวเลขเป็นสกุลเงินบาท
  */

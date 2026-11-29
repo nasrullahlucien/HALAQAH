@@ -624,6 +624,81 @@ export const translations: Translations = {
     en: 'No members match the selected filter',
     ar: 'لا يوجد أعضاء مطابقون للتصفية المحددة'
   },
+  tapCellForDetailHint: {
+    th: 'แตะช่องยอดเงินเพื่อดูวันจ่ายจริง',
+    en: 'Tap cell for payment date & details',
+    ar: 'انقر على الخلية لعرض تفاصيل الدفع'
+  },
+  cellDetailTitle: {
+    th: 'รายละเอียดการชำระเงิน',
+    en: 'Payment Breakdown',
+    ar: 'تفاصيل الدفع'
+  },
+  sessionDateLabel: {
+    th: 'วันที่นัดพบ',
+    en: 'Session Date',
+    ar: 'تاريخ اللقاء'
+  },
+  paidFullyBadge: {
+    th: 'ชำระครบแล้ว',
+    en: 'Paid in full',
+    ar: 'مدفوع بالكامل'
+  },
+  paidPartialBadge: {
+    th: 'ชำระบางส่วน (ขาดอีก ฿{amount})',
+    en: 'Partial (฿{amount} remaining)',
+    ar: 'مدفوع جزئياً (متبقي ฿{amount})'
+  },
+  unpaidCellBadge: {
+    th: 'ยังไม่ได้ชำระงวดนี้',
+    en: 'Unpaid for this session',
+    ar: 'لم يتم الدفع لهذا اللقاء'
+  },
+  paidFromSourceHeader: {
+    th: 'ตัดยอดจากรายการชำระเงิน (FIFO):',
+    en: 'Funded by payment(s) (FIFO):',
+    ar: 'تم التخصيص من الدفعات التالية (FIFO):'
+  },
+  initialBalanceSource: {
+    th: 'ยอดยกมาตั้งต้น',
+    en: 'Initial Carried Balance',
+    ar: 'الرصيد الافتتاحي المرحل'
+  },
+  paidOnDateLabel: {
+    th: 'จ่ายเมื่อ',
+    en: 'Paid on',
+    ar: 'تاريخ الدفع'
+  },
+  totalPaidThatTime: {
+    th: 'ยอดโอน/จ่ายครั้งนั้น',
+    en: 'Total paid in transaction',
+    ar: 'إجمالي المبلغ المدفوع آنذاك'
+  },
+  allocatedToThisSession: {
+    th: 'ตัดมาใส่งวดนี้',
+    en: 'Applied to this session',
+    ar: 'المخصص لهذا اللقاء'
+  },
+  coveredSessionsLabel: {
+    th: 'ยอดจ่ายครั้งนั้นถูกนำไปตัดช่อง:',
+    en: 'This payment covered:',
+    ar: 'غطّت هذه الدفعة اللقاءات:'
+  },
+  leftoverAdvanceChip: {
+    th: 'เหลือล่วงหน้า +฿{amount}',
+    en: 'Advance credit +฿{amount}',
+    ar: 'رصيد مقدم +฿{amount}'
+  },
+  viewMemberHistoryBtn: {
+    th: 'ดูประวัติทั้งหมดของคนนี้',
+    en: 'View Member Profile',
+    ar: 'عرض ملف العضو'
+  },
+  recordPaymentForMemberBtn: {
+    th: 'บันทึกรับเงินให้คนนี้',
+    en: 'Record Payment',
+    ar: 'تسجيل دفعة لهذا العضو'
+  },
 
   // Attendance View
   attendanceTitle: {
