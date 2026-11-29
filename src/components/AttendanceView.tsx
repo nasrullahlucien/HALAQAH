@@ -11,7 +11,10 @@ import {
   AlertCircle,
   LayoutGrid,
   ListCheck,
-  Search
+  Search,
+  Copy,
+  Check,
+  Loader2
 } from 'lucide-react';
 import { executeAdminAction } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -26,6 +29,16 @@ interface AttendanceViewProps {
   onRefreshData: () => void;
 }
 
+const THAI_MONTHS_SHORT = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+];
+
+const EN_MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
 export const AttendanceView: React.FC<AttendanceViewProps> = ({
   data,
   isAdmin,
@@ -35,7 +48,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   onSelectSession,
   onRefreshData
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // โหมดการแสดงผล: 'matrix' (ตารางรวม) vs 'daily' (เช็คชื่อด่วนรายวัน)
   const [viewMode, setViewMode] = useState<'matrix' | 'daily'>('matrix');
@@ -43,35 +56,54 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   // เรียงลำดับ Sessions ทั้งหมด (รวมทั้งงวดที่มีและไม่มีเก็บเงิน)
   // เรียงจากซ้ายไปขวา (เก่าสุด -> ใหม่สุด)
-  const sortedSessionsChronological = [...data.sessions].sort((a, b) => 
+  const sortedSessionsChronological = [...data.sessions].sort((a, b) =>
     a.session_date.localeCompare(b.session_date)
   );
 
   // สำหรับโหมดรายวัน: เรียงจากใหม่สุดไปเก่าสุด เพื่อให้เจองวดล่าสุดก่อน
-  const sortedSessionsDesc = [...data.sessions].sort((a, b) => 
+  const sortedSessionsDesc = [...data.sessions].sort((a, b) =>
     b.session_date.localeCompare(a.session_date)
   );
 
+  const latestSessionDate = sortedSessionsDesc[0]?.session_date || '';
+
   const [selectedDate, setSelectedDate] = useState<string>(
-    sortedSessionsDesc[0]?.session_date || new Date().toISOString().split('T')[0]
+    latestSessionDate || new Date().toISOString().split('T')[0]
   );
+
+  // ซิงค์ selectedDate อัตโนมัติเมื่อมีการเพิ่มหรือลบงวดนัดหมาย
+  useEffect(() => {
+    if (sortedSessionsDesc.length > 0) {
+      const exists = data.sessions.some((s) => s.session_date === selectedDate);
+      if (!exists) {
+        setSelectedDate(sortedSessionsDesc[0].session_date);
+      }
+    }
+  }, [data.sessions, selectedDate]);
 
   // สถานะในโหมดเช็คชื่อรายวัน
   const [attendanceState, setAttendanceState] = useState<
     Record<string, { status: AttendanceStatus; note: string }>
   >({});
 
+  // Optimistic status & loading indicator สำหรับการแตะสลับสถานะในตารางรวม
+  const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, AttendanceStatus>>({});
+  const [updatingCellKey, setUpdatingCellKey] = useState<string | null>(null);
+
   const [saving, setSaving] = useState(false);
+  const [copiedLine, setCopiedLine] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // สมาชิกที่ยังใช้งานอยู่ (active)
+  const activeMembers = data.members.filter((m) => m.status === 'active');
 
   // เมื่อเปลี่ยนวันที่ที่เลือกในโหมดรายวัน
   useEffect(() => {
-    const activeMembers = data.members.filter(m => m.status === 'active');
     const newState: Record<string, { status: AttendanceStatus; note: string }> = {};
 
-    activeMembers.forEach(member => {
+    activeMembers.forEach((member) => {
       const existing = data.attendance.find(
-        a => a.session_date === selectedDate && a.member_id === member.member_id
+        (a) => a.session_date === selectedDate && a.member_id === member.member_id
       );
 
       newState[member.member_id] = {
@@ -84,8 +116,17 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     setMessage(null);
   }, [selectedDate, data.attendance, data.members]);
 
+  // ล้าง optimistic state เมื่อข้อมูลจริงจาก backend อัปเดตแล้ว
+  useEffect(() => {
+    setOptimisticStatuses({});
+  }, [data.attendance]);
+
   const handleStatusChange = (memberId: string, status: AttendanceStatus) => {
-    setAttendanceState(prev => ({
+    if (!isAdmin) {
+      onOpenAdminModal();
+      return;
+    }
+    setAttendanceState((prev) => ({
       ...prev,
       [memberId]: {
         ...prev[memberId],
@@ -95,7 +136,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   };
 
   const handleNoteChange = (memberId: string, note: string) => {
-    setAttendanceState(prev => ({
+    if (!isAdmin) {
+      onOpenAdminModal();
+      return;
+    }
+    setAttendanceState((prev) => ({
       ...prev,
       [memberId]: {
         ...prev[memberId],
@@ -105,9 +150,13 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
   };
 
   const handleSetAllPresent = () => {
-    setAttendanceState(prev => {
+    if (!isAdmin) {
+      onOpenAdminModal();
+      return;
+    }
+    setAttendanceState((prev) => {
       const updated = { ...prev };
-      Object.keys(updated).forEach(mId => {
+      Object.keys(updated).forEach((mId) => {
         updated[mId] = { ...updated[mId], status: 'present' };
       });
       return updated;
@@ -143,15 +192,62 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     }
   };
 
-  // แตะที่ช่องในตาราง Matrix เพื่อสลับสถานะแบบรวดเร็ว (มา ➔ ลา ➔ ขาด ➔ มา)
-  const handleQuickCycleStatus = async (member: Member, sessionDate: string, currentStatus?: AttendanceStatus) => {
+  // คัดลอกสรุปการเข้าพบลงกลุ่ม LINE
+  const handleCopyAttendanceLine = () => {
+    const presentNames: string[] = [];
+    const leaveNames: string[] = [];
+    const absentNames: string[] = [];
+
+    activeMembers.forEach((m) => {
+      const st = attendanceState[m.member_id];
+      if (!st || st.status === 'present') {
+        presentNames.push(m.name);
+      } else if (st.status === 'leave') {
+        leaveNames.push(st.note ? `${m.name} (${st.note})` : m.name);
+      } else {
+        absentNames.push(st.note ? `${m.name} (${st.note})` : m.name);
+      }
+    });
+
+    const sessionObj = data.sessions.find((s) => s.session_date === selectedDate);
+    let text = `📋 สรุปการเข้าพบหะละเกาะฮฺ\n📅 ${formatThaiDate(selectedDate)}`;
+    if (sessionObj?.topic_or_note) {
+      text += `\n📌 หัวข้อ: ${sessionObj.topic_or_note}`;
+    }
+    text += `\n\n✅ มา: ${presentNames.length} คน`;
+    text += `\n🕒 ลา: ${leaveNames.length} คน`;
+    if (leaveNames.length > 0) {
+      text += `\n   - ${leaveNames.join('\n   - ')}`;
+    }
+    text += `\n❌ ขาด: ${absentNames.length} คน`;
+    if (absentNames.length > 0) {
+      text += `\n   - ${absentNames.join('\n   - ')}`;
+    }
+
+    navigator.clipboard.writeText(text);
+    setCopiedLine(true);
+    setTimeout(() => setCopiedLine(false), 2000);
+  };
+
+  // แตะที่ช่องในตาราง Matrix เพื่อสลับสถานะ (- ➔ มา ➔ ลา ➔ ขาด ➔ มา) พร้อมเก็บ note เดิมและแสดงโหลดทันที
+  const handleQuickCycleStatus = async (
+    member: Member,
+    sessionDate: string,
+    currentStatus?: AttendanceStatus,
+    existingNote: string = ''
+  ) => {
     if (!isAdmin) {
       onOpenAdminModal();
       return;
     }
 
-    let nextStatus: AttendanceStatus = 'present';
-    if (!currentStatus || currentStatus === 'present') {
+    const cellKey = `${member.member_id}_${sessionDate}`;
+    if (updatingCellKey === cellKey) return;
+
+    let nextStatus: AttendanceStatus;
+    if (!currentStatus) {
+      nextStatus = 'present';
+    } else if (currentStatus === 'present') {
       nextStatus = 'leave';
     } else if (currentStatus === 'leave') {
       nextStatus = 'absent';
@@ -159,43 +255,75 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       nextStatus = 'present';
     }
 
-    // ส่งคำขออัปเดตไปที่ backend ทันที
-    await executeAdminAction('record_attendance', adminPin, {
-      session_date: sessionDate,
-      records: [
-        {
-          member_id: member.member_id,
-          status: nextStatus,
-          note: ''
-        }
-      ]
-    });
-    onRefreshData();
+    // Optimistic update ทันทีเพื่อให้รู้สึกลื่นไหล
+    setOptimisticStatuses((prev) => ({ ...prev, [cellKey]: nextStatus }));
+    setUpdatingCellKey(cellKey);
+
+    try {
+      const result = await executeAdminAction('record_attendance', adminPin, {
+        session_date: sessionDate,
+        records: [
+          {
+            member_id: member.member_id,
+            status: nextStatus,
+            note: existingNote
+          }
+        ]
+      });
+
+      if (result.success) {
+        onRefreshData();
+      } else {
+        // ย้อนกลับถ้าล้มเหลว
+        setOptimisticStatuses((prev) => {
+          const copy = { ...prev };
+          delete copy[cellKey];
+          return copy;
+        });
+      }
+    } finally {
+      setUpdatingCellKey(null);
+    }
   };
 
-  // กรองสมาชิกตามค้นหา
-  const filteredMembers = data.members.filter(m =>
-    m.name.toLowerCase().includes(search.toLowerCase()) ||
-    m.member_id.toLowerCase().includes(search.toLowerCase())
+  // กรองสมาชิกตามค้นหา (Matrix แสดงทุกคนรวม inactive เพื่อเก็บประวัติ, Daily แสดงเฉพาะ active ให้ตรงกับยอดสรุป)
+  const filteredMatrixMembers = data.members.filter(
+    (m) =>
+      m.name.toLowerCase().includes(search.toLowerCase()) ||
+      m.member_id.toLowerCase().includes(search.toLowerCase())
   );
 
-  // คำนวณสถิติเข้าพบของแต่ละคน
+  const filteredDailyMembers = activeMembers.filter(
+    (m) =>
+      m.name.toLowerCase().includes(search.toLowerCase()) ||
+      m.member_id.toLowerCase().includes(search.toLowerCase())
+  );
+
+  // คำนวณสถิติเข้าพบของแต่ละคน (ให้สอดคล้องกันทั้งจำนวนและ %)
   const getMemberAttendanceStats = (memberId: string) => {
-    const records = data.attendance.filter(a => a.member_id === memberId);
-    const present = records.filter(a => a.status === 'present').length;
-    const leave = records.filter(a => a.status === 'leave').length;
-    const absent = records.filter(a => a.status === 'absent').length;
+    const records = data.attendance.filter((a) => a.member_id === memberId);
+    const present = records.filter((a) => a.status === 'present').length;
+    const leave = records.filter((a) => a.status === 'leave').length;
+    const absent = records.filter((a) => a.status === 'absent').length;
     const totalRecorded = records.length;
-    const rate = totalRecorded > 0 ? Math.round((present / totalRecorded) * 100) : 100;
+    const rate = totalRecorded > 0 ? Math.round((present / totalRecorded) * 100) : null;
     return { present, leave, absent, totalRecorded, rate };
   };
 
   // สถิติรายวันสำหรับโหมด Quick Check
-  const presentCount = Object.values(attendanceState).filter(s => s.status === 'present').length;
-  const leaveCount = Object.values(attendanceState).filter(s => s.status === 'leave').length;
-  const absentCount = Object.values(attendanceState).filter(s => s.status === 'absent').length;
+  const presentCount = Object.values(attendanceState).filter((s) => s.status === 'present').length;
+  const leaveCount = Object.values(attendanceState).filter((s) => s.status === 'leave').length;
+  const absentCount = Object.values(attendanceState).filter((s) => s.status === 'absent').length;
 
-  const currentSessionObj = data.sessions.find(s => s.session_date === selectedDate);
+  const currentSessionObj = data.sessions.find((s) => s.session_date === selectedDate);
+
+  const formatShortMonth = (monthStr: string) => {
+    const idx = parseInt(monthStr, 10) - 1;
+    if (idx < 0 || idx > 11) return monthStr;
+    if (language === 'th') return THAI_MONTHS_SHORT[idx];
+    if (language === 'en') return EN_MONTHS_SHORT[idx];
+    return monthStr;
+  };
 
   return (
     <div className="space-y-4 pb-20">
@@ -206,12 +334,10 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <span>{t('attendanceTitle')}</span>
               <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                {data.sessions.length} ครั้ง
+                {t('sessionsCount', { count: data.sessions.length })}
               </span>
             </h2>
-            <p className="text-xs text-slate-500">
-              {t('attendanceSubtitle')}
-            </p>
+            <p className="text-xs text-slate-500">{t('attendanceSubtitle')}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -306,12 +432,14 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
               <table className="w-full text-left text-xs border-collapse min-w-[760px]">
                 {/* Header Row */}
                 <thead>
-                  <tr className="bg-slate-100/90 text-slate-700 border-b border-slate-200 font-semibold">
-                    {/* คอลัมน์ลำดับ */}
-                    <th className="py-2.5 px-2 text-center w-8 border-r border-slate-200">#</th>
+                  <tr className="bg-slate-100 text-slate-700 border-b border-slate-200 font-semibold">
+                    {/* คอลัมน์ลำดับ (Sticky ซ้ายสุด 0px) */}
+                    <th className="sticky left-0 z-20 bg-slate-100 py-2.5 px-2 text-center w-8 min-w-[32px] border-r border-slate-200">
+                      #
+                    </th>
 
-                    {/* คอลัมน์ชื่อ-สกุล (Freeze Sticky ด้านซ้าย) */}
-                    <th className="sticky-col-first bg-slate-100 py-2.5 px-3 min-w-[130px] border-r border-slate-200 z-20">
+                    {/* คอลัมน์ชื่อ-สกุล (Sticky ถัดจาก # ที่ left-8 = 32px ไม่ซ้อนทับกัน) */}
+                    <th className="sticky left-8 z-20 bg-slate-100 py-2.5 px-3 min-w-[130px] border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                       {t('colMemberName')}
                     </th>
 
@@ -319,32 +447,41 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     {sortedSessionsChronological.map((session) => {
                       const [, m, d] = session.session_date.split('-');
                       const isFeeSession = (Number(session.amount_per_session) || 0) > 0;
+                      const isLatest = session.session_date === latestSessionDate;
 
                       return (
                         <th
                           key={session.session_id}
                           onClick={() => onSelectSession?.(session)}
-                          className="py-2 px-1 text-center min-w-[50px] border-r border-slate-200 cursor-pointer hover:bg-slate-200/90 transition-colors group select-none"
-                          title="แตะเพื่อดูรายละเอียด / แก้ไข / ลบงวดนี้"
+                          className={`py-2 px-1 text-center min-w-[54px] border-r border-slate-200 cursor-pointer transition-colors group select-none ${
+                            isLatest
+                              ? 'bg-emerald-50/90 hover:bg-emerald-100/80'
+                              : 'hover:bg-slate-200/90'
+                          }`}
+                          title={formatThaiDate(session.session_date)}
                         >
                           <div className="flex flex-col items-center group-hover:scale-105 transition-transform">
-                            {/* เดือนด้านบน */}
-                            <span className="text-[10px] font-bold text-slate-600 leading-tight">
-                              {m}
-                            </span>
-                            {/* วันที่ด้านล่าง */}
+                            {/* วันที่ด้านบน */}
                             <span className="text-xs font-extrabold text-slate-900 leading-tight">
-                              {d}
+                              {parseInt(d, 10)}
+                            </span>
+                            {/* เดือนย่อด้านล่าง */}
+                            <span
+                              className={`text-[10px] font-bold leading-tight ${
+                                isLatest ? 'text-emerald-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {formatShortMonth(m)}
                             </span>
                             {/* ป้ายบอกว่ามีเก็บเงินหรือไม่ */}
                             <span
                               className={`text-[9px] mt-0.5 px-1 py-0.2 rounded font-mono ${
                                 isFeeSession
-                                  ? 'bg-emerald-50 text-emerald-700 font-semibold group-hover:bg-emerald-100'
-                                  : 'bg-amber-50 text-amber-800 group-hover:bg-amber-100'
+                                  ? 'bg-emerald-100/80 text-emerald-800 font-semibold'
+                                  : 'bg-amber-100/80 text-amber-800'
                               }`}
                             >
-                              {isFeeSession ? `฿${session.amount_per_session}` : 'พบปะ'}
+                              {isFeeSession ? `฿${session.amount_per_session}` : t('meetingOnlyShort')}
                             </span>
                           </div>
                         </th>
@@ -372,57 +509,74 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
                 {/* Body Rows */}
                 <tbody className="divide-y divide-slate-100">
-                  {filteredMembers.length === 0 ? (
+                  {filteredMatrixMembers.length === 0 ? (
                     <tr>
                       <td
                         colSpan={sortedSessionsChronological.length + 7}
                         className="py-8 text-center text-slate-400 text-xs"
                       >
-                        ไม่พบรายชื่อสมาชิก
+                        {t('noMembersFound')}
                       </td>
                     </tr>
                   ) : (
-                    filteredMembers.map((member, idx) => {
+                    filteredMatrixMembers.map((member, idx) => {
                       const stats = getMemberAttendanceStats(member.member_id);
 
                       return (
-                        <tr key={member.member_id} className="hover:bg-slate-50/80 transition-colors">
-                          {/* ลำดับ # */}
-                          <td className="py-2 px-1 text-center text-slate-400 font-mono text-[11px] border-r border-slate-200">
+                        <tr key={member.member_id} className="hover:bg-slate-50/80 transition-colors group/row">
+                          {/* ลำดับ # (Sticky 0px) */}
+                          <td className="sticky left-0 z-10 bg-white group-hover/row:bg-slate-50 py-2 px-1 text-center text-slate-400 font-mono text-[11px] border-r border-slate-200 w-8 min-w-[32px]">
                             {idx + 1}
                           </td>
 
-                          {/* ชื่อสมาชิก (Sticky Freeze) */}
-                          <td className="sticky-col-first bg-white hover:bg-slate-50 py-2 px-3 border-r border-slate-200 z-10">
+                          {/* ชื่อสมาชิก (Sticky 32px) */}
+                          <td className="sticky left-8 z-10 bg-white group-hover/row:bg-slate-50 py-2 px-3 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
                             <div className="font-semibold text-slate-900 truncate max-w-[120px]">
                               {member.name}
                             </div>
                             <div className="text-[10px] font-mono text-slate-400">
-                              {member.member_id} {member.status === 'inactive' ? `(${t('statusInactive')})` : ''}
+                              {member.member_id}{' '}
+                              {member.status === 'inactive' ? `(${t('statusInactive')})` : ''}
                             </div>
                           </td>
 
                           {/* แต่ละงวดวันที่ */}
                           {sortedSessionsChronological.map((session) => {
                             const rec = data.attendance.find(
-                              (a) => a.session_date === session.session_date && a.member_id === member.member_id
+                              (a) =>
+                                a.session_date === session.session_date &&
+                                a.member_id === member.member_id
                             );
-                            const st = rec?.status;
+                            const cellKey = `${member.member_id}_${session.session_date}`;
+                            const st = optimisticStatuses[cellKey] ?? rec?.status;
+                            const isUpdating = updatingCellKey === cellKey;
+                            const isLatest = session.session_date === latestSessionDate;
 
                             return (
                               <td
                                 key={session.session_id}
-                                onClick={() => handleQuickCycleStatus(member, session.session_date, st)}
+                                onClick={() =>
+                                  handleQuickCycleStatus(
+                                    member,
+                                    session.session_date,
+                                    st,
+                                    rec?.note || ''
+                                  )
+                                }
                                 className={`py-2 px-1 text-center border-r border-slate-200 ${
-                                  isAdmin ? 'cursor-pointer hover:bg-emerald-50/50' : ''
-                                }`}
+                                  isLatest ? 'bg-emerald-50/25' : ''
+                                } ${isAdmin ? 'cursor-pointer hover:bg-emerald-50/60' : ''}`}
                                 title={
                                   rec?.note
                                     ? `${formatThaiDate(session.session_date)}: ${rec.note}`
                                     : formatThaiDate(session.session_date)
                                 }
                               >
-                                {st === 'present' ? (
+                                {isUpdating ? (
+                                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-emerald-600">
+                                    <Loader2 size={12} className="animate-spin" />
+                                  </span>
+                                ) : st === 'present' ? (
                                   <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs shadow-2xs">
                                     /
                                   </span>
@@ -452,20 +606,28 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                             {stats.absent}
                           </td>
                           <td className="py-2 px-2 text-center border-r border-slate-200 font-mono text-slate-700 text-xs">
-                            {stats.present}/{sortedSessionsChronological.length}
+                            {stats.totalRecorded > 0
+                              ? `${stats.present}/${stats.totalRecorded}`
+                              : '-'}
                           </td>
                           <td className="py-2 px-2 text-center">
-                            <span
-                              className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-bold text-[11px] ${
-                                stats.rate >= 80
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                  : stats.rate >= 60
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                  : 'bg-rose-100 text-rose-700 border border-rose-300'
-                              }`}
-                            >
-                              {stats.rate}%
-                            </span>
+                            {stats.rate !== null ? (
+                              <span
+                                className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                                  stats.rate >= 80
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : stats.rate >= 60
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                    : 'bg-rose-100 text-rose-700 border border-rose-300'
+                                }`}
+                              >
+                                {stats.rate}%
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-medium text-[11px] bg-slate-100 text-slate-400">
+                                -
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -476,9 +638,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 {/* Footer Row รวมแต่ละงวด */}
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-                    <td className="py-2.5 px-2 text-center text-slate-500 border-r border-slate-300">#</td>
-                    <td className="sticky-col-first bg-slate-100 py-2.5 px-3 border-r border-slate-300 z-10">
-                      รวมคนมา (ทั้งหมด {filteredMembers.length} คน)
+                    <td className="sticky left-0 z-10 bg-slate-100 py-2.5 px-2 text-center text-slate-500 border-r border-slate-300 w-8 min-w-[32px]">
+                      #
+                    </td>
+                    <td className="sticky left-8 z-10 bg-slate-100 py-2.5 px-3 border-r border-slate-300 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                      {t('totalPresentRow', { count: filteredMatrixMembers.length })}
                     </td>
 
                     {/* รวมแต่ละ Session */}
@@ -497,9 +661,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       );
                     })}
 
-                    {/* รวมรวมสรุป */}
+                    {/* สรุปด้านขวา */}
                     <td colSpan={5} className="py-2.5 px-3 text-center text-slate-500 text-xs">
-                      ภาพรวมการเข้าพบ
+                      {t('attendanceOverviewFooter')}
                     </td>
                   </tr>
                 </tfoot>
@@ -515,7 +679,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       {viewMode === 'daily' && (
         <div className="space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
                 <select
                   value={selectedDate}
@@ -525,7 +689,9 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   {sortedSessionsDesc.map((s) => (
                     <option key={s.session_id} value={s.session_date}>
                       {formatThaiDate(s.session_date)}{' '}
-                      {Number(s.amount_per_session) === 0 ? '(พบปะอย่างเดียว)' : `(฿${s.amount_per_session})`}{' '}
+                      {Number(s.amount_per_session) === 0
+                        ? `(${t('noFeeSessionBadge')})`
+                        : `(฿${s.amount_per_session})`}{' '}
                       {s.topic_or_note ? `— ${s.topic_or_note}` : ''}
                     </option>
                   ))}
@@ -533,29 +699,48 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 <Calendar size={15} className="absolute right-3 top-3 text-slate-400 pointer-events-none" />
               </div>
 
-              <button
-                onClick={handleSetAllPresent}
-                type="button"
-                className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl whitespace-nowrap transition-colors"
-                title={t('setAllPresent')}
-              >
-                {t('setAllPresent')}
-              </button>
+              <div className="flex items-center gap-1.5">
+                {isAdmin && (
+                  <button
+                    onClick={handleSetAllPresent}
+                    type="button"
+                    className="flex-1 sm:flex-none px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl whitespace-nowrap transition-colors"
+                    title={t('setAllPresent')}
+                  >
+                    {t('setAllPresent')}
+                  </button>
+                )}
+
+                {/* ปุ่มคัดลอกสรุปการเข้าพบลงกลุ่ม LINE */}
+                <button
+                  onClick={handleCopyAttendanceLine}
+                  type="button"
+                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-2xs active:scale-95 ${
+                    copiedLine
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                  }`}
+                >
+                  {copiedLine ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copiedLine ? t('copiedDone') : t('btnCopyAttendanceLine')}</span>
+                </button>
+              </div>
             </div>
 
-            {currentSessionObj?.topic_or_note && (
-              <div className="p-2.5 bg-emerald-50/60 border border-emerald-100 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold">หัวข้อ: </span>
-                  <span>{currentSessionObj.topic_or_note}</span>
+            {/* แสดงข้อมูลหัวข้อและป้ายเก็บเงิน/งดเก็บเงินเสมอเมื่อมีงวดนัดหมาย */}
+            {currentSessionObj && (
+              <div className="p-2.5 bg-emerald-50/60 border border-emerald-100 rounded-xl text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-semibold">{t('topicLabel')} </span>
+                  <span>{currentSessionObj.topic_or_note || t('defaultSessionTopic')}</span>
                 </div>
                 {Number(currentSessionObj.amount_per_session) === 0 ? (
-                  <span className="text-[10px] bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-full">
-                    งดเก็บเงิน (พบปะอย่างเดียว)
+                  <span className="text-[10px] bg-sky-100 text-sky-800 font-semibold px-2 py-0.5 rounded-full shrink-0">
+                    {t('noFeeSessionBadge')}
                   </span>
                 ) : (
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full">
-                    เก็บเงิน ฿{currentSessionObj.amount_per_session}/คน
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full shrink-0">
+                    {t('feePerPersonBadge', { amount: currentSessionObj.amount_per_session })}
                   </span>
                 )}
               </div>
@@ -596,94 +781,101 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             </div>
           )}
 
-          {/* รายชื่อสมาชิกและปุ่มเช็คชื่อรายวัน */}
+          {/* รายชื่อสมาชิก (เฉพาะ active ให้ตรงกับยอดสรุปด้านบน) */}
           <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-xs">
-            {filteredMembers.map((member) => {
-              const current = attendanceState[member.member_id] || { status: 'present', note: '' };
+            {filteredDailyMembers.length === 0 ? (
+              <div className="py-8 text-center text-slate-400 text-xs">{t('noMembersFound')}</div>
+            ) : (
+              filteredDailyMembers.map((member) => {
+                const current = attendanceState[member.member_id] || { status: 'present', note: '' };
 
-              return (
-                <div key={member.member_id} className="p-3.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{member.name}</h4>
-                      <span className="text-[10px] text-slate-400 font-mono">{member.member_id}</span>
+                return (
+                  <div key={member.member_id} className="p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-bold text-slate-800 truncate">{member.name}</h4>
+                        <span className="text-[10px] text-slate-400 font-mono">{member.member_id}</span>
+                      </div>
+
+                      {/* 3 ปุ่มเลือกสถานะ มา / ลา / ไม่มา */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(member.member_id, 'present')}
+                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+                            current.status === 'present'
+                              ? 'bg-emerald-600 text-white shadow-xs scale-102'
+                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                          }`}
+                        >
+                          <CheckCircle2 size={13} />
+                          <span>{t('statusPresent')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(member.member_id, 'leave')}
+                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+                            current.status === 'leave'
+                              ? 'bg-amber-500 text-white shadow-xs scale-102'
+                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                          }`}
+                        >
+                          <Clock size={13} />
+                          <span>{t('statusLeave')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(member.member_id, 'absent')}
+                          className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+                            current.status === 'absent'
+                              ? 'bg-rose-600 text-white shadow-xs scale-102'
+                              : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                          }`}
+                        >
+                          <XCircle size={13} />
+                          <span>{t('statusAbsent')}</span>
+                        </button>
+                      </div>
                     </div>
 
-                    {/* 3 ปุ่มเลือกสถานะ มา / ลา / ไม่มา */}
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(member.member_id, 'present')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                          current.status === 'present'
-                            ? 'bg-emerald-600 text-white shadow-xs scale-102'
-                            : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        }`}
-                      >
-                        <CheckCircle2 size={13} />
-                        <span>{t('statusPresent')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(member.member_id, 'leave')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                          current.status === 'leave'
-                            ? 'bg-amber-500 text-white shadow-xs scale-102'
-                            : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        }`}
-                      >
-                        <Clock size={13} />
-                        <span>{t('statusLeave')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleStatusChange(member.member_id, 'absent')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                          current.status === 'absent'
-                            ? 'bg-rose-600 text-white shadow-xs scale-102'
-                            : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        }`}
-                      >
-                        <XCircle size={13} />
-                        <span>{t('statusAbsent')}</span>
-                      </button>
-                    </div>
+                    {/* ช่องใส่หมายเหตุถ้า ลา หรือ ไม่มา */}
+                    {current.status !== 'present' && (
+                      <div className="pt-1">
+                        <input
+                          type="text"
+                          value={current.note}
+                          onChange={(e) => handleNoteChange(member.member_id, e.target.value)}
+                          readOnly={!isAdmin}
+                          placeholder={t('reasonOptional')}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 read-only:opacity-75"
+                        />
+                      </div>
+                    )}
                   </div>
-
-                  {/* ช่องใส่หมายเหตุถ้า ลา หรือ ไม่มา */}
-                  {current.status !== 'present' && (
-                    <div className="pt-1">
-                      <input
-                        type="text"
-                        value={current.note}
-                        onChange={(e) => handleNoteChange(member.member_id, e.target.value)}
-                        placeholder={t('reasonOptional')}
-                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
-          {/* ปุ่มบันทึกการเช็คชื่อครั้งเดียว */}
-          <div className="sticky bottom-20 z-20">
-            <button
-              onClick={handleSaveAttendance}
-              disabled={saving}
-              className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-50"
-            >
-              <Save size={16} />
-              <span>
-                {saving
-                  ? t('savingText')
-                  : `${t('saveAttendanceBatch')} (${formatThaiDate(selectedDate)})`}
-              </span>
-            </button>
-          </div>
+          {/* ปุ่มบันทึกการเช็คชื่อครั้งเดียว (แสดงเฉพาะแอดมิน/เหรัญญิก) */}
+          {isAdmin && (
+            <div className="sticky bottom-20 z-20">
+              <button
+                onClick={handleSaveAttendance}
+                disabled={saving}
+                className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-98 disabled:opacity-50"
+              >
+                <Save size={16} />
+                <span>
+                  {saving
+                    ? t('savingText')
+                    : `${t('saveAttendanceBatch')} (${formatThaiDate(selectedDate)})`}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

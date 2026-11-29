@@ -601,6 +601,46 @@ export const translations: Translations = {
     en: 'Tap table cell to toggle status (Present ➔ Leave ➔ Absent)',
     ar: 'اضغط على الخلية لتغيير الحالة (حاضر ➔ مستأذن ➔ غائب)'
   },
+  sessionsCount: {
+    th: '{count} ครั้ง',
+    en: '{count} sessions',
+    ar: '{count} لقاءات'
+  },
+  meetingOnlyShort: {
+    th: 'พบปะ',
+    en: 'Meet',
+    ar: 'لقاء'
+  },
+  noMembersFound: {
+    th: 'ไม่พบรายชื่อสมาชิก',
+    en: 'No members found',
+    ar: 'لم يتم العثور على أعضاء'
+  },
+  totalPresentRow: {
+    th: 'รวมคนมา ({count} คน)',
+    en: 'Total Present ({count})',
+    ar: 'إجمالي الحضور ({count})'
+  },
+  attendanceOverviewFooter: {
+    th: 'ภาพรวมการเข้าพบ',
+    en: 'Attendance Overview',
+    ar: 'ملخص الحضور'
+  },
+  topicLabel: {
+    th: 'หัวข้อ:',
+    en: 'Topic:',
+    ar: 'الموضوع:'
+  },
+  feePerPersonBadge: {
+    th: 'เก็บเงิน ฿{amount}/คน',
+    en: 'Fee ฿{amount}/person',
+    ar: 'اشتراك ฿{amount}/شخص'
+  },
+  btnCopyAttendanceLine: {
+    th: 'คัดลอกสรุปลง LINE',
+    en: 'Copy LINE Summary',
+    ar: 'نسخ ملخص الحضور'
+  },
   setAllPresent: {
     th: 'ตั้งทุกคน "มา"',
     en: 'Set All Present',
