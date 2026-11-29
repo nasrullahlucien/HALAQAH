@@ -25,7 +25,7 @@ export const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [financeSubTab, setFinanceSubTab] = useState<'matrix' | 'transactions'>('matrix');
-  const [transactionInitialTab, setTransactionInitialTab] = useState<'income' | 'expense' | 'history'>('income');
+  const [transactionInitialTab, setTransactionInitialTab] = useState<'income' | 'expense' | 'history' | undefined>(undefined);
   const [studySubTab, setStudySubTab] = useState<'amanah' | 'quran' | 'genfa'>('amanah');
 
   const handleNavigateTab = (target: NavTarget) => {
@@ -190,6 +190,7 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         onTabChange={(tab) => {
           setActiveTab(tab);
+          setTransactionInitialTab(undefined);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         overdueCount={groupSummary.overdueMembersCount}

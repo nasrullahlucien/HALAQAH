@@ -534,6 +534,96 @@ export const translations: Translations = {
     en: 'Save Expense',
     ar: 'حفظ سند الصرف'
   },
+  incomeFormHint: {
+    th: 'จ่ายก้อนเดียวหลายครั้งหรือจ่ายค้างได้ ระบบจะตัดงวดเก่าสุดให้อัตโนมัติ (FIFO)',
+    en: 'Supports lump-sum or overdue payments (auto FIFO oldest-first allocation)',
+    ar: 'يدعم الدفع المجمع أو سداد المتأخرات (تخصيص تلقائي للأقدم أولاً)'
+  },
+  expenseFormHint: {
+    th: 'รองรับทั้งรายจ่ายส่วนกลาง และรายจ่ายเฉพาะคน',
+    en: 'Supports both communal group expenses and individual expenses',
+    ar: 'يدعم المصروفات العامة للمجموعة والمصروفات الفردية'
+  },
+  expenseDateLabel: {
+    th: 'วันที่จ่ายเงิน',
+    en: 'Expense Date',
+    ar: 'تاريخ الصرف'
+  },
+  expenseOwnerLabel: {
+    th: 'เลือกสมาชิกที่เป็นเจ้าของค่าใช้จ่าย',
+    en: 'Select member responsible for this expense',
+    ar: 'اختر العضو المعني بهذا المصروف'
+  },
+  fillOverdueBtn: {
+    th: 'กรอกยอดค้างทั้งหมด (฿{amount})',
+    en: 'Fill full overdue (฿{amount})',
+    ar: 'تعبئة كامل المتأخرات (฿{amount})'
+  },
+  memberCurrentStatusOverdue: {
+    th: 'ค้างชำระ ฿{amount} ({count} งวด)',
+    en: 'Overdue ฿{amount} ({count} sessions)',
+    ar: 'متأخر ฿{amount} ({count} لقاءات)'
+  },
+  memberCurrentStatusAdvance: {
+    th: 'จ่ายล่วงหน้า +฿{amount} ({count} งวด)',
+    en: 'Paid in advance +฿{amount} ({count} sessions)',
+    ar: 'مدفوع مقدماً +฿{amount} ({count} لقاءات)'
+  },
+  historyTitle: {
+    th: 'ประวัติรายการรับ-จ่ายทั้งหมด',
+    en: 'All Income & Expense History',
+    ar: 'سجل جميع المقبوضات والمصروفات'
+  },
+  searchHistoryPlaceholder: {
+    th: 'ค้นหาชื่อสมาชิก, รายการ, หรือหมวดหมู่...',
+    en: 'Search member, item, or category...',
+    ar: 'ابحث عن عضو، بيان، أو تصنيف...'
+  },
+  filterIncomeOnly: {
+    th: 'รายรับ',
+    en: 'Income',
+    ar: 'المقبوضات'
+  },
+  filterExpenseOnly: {
+    th: 'รายจ่าย',
+    en: 'Expense',
+    ar: 'المصروفات'
+  },
+  historyPrefixIncome: {
+    th: 'รับเงิน:',
+    en: 'Income:',
+    ar: 'قبض:'
+  },
+  historyPrefixExpense: {
+    th: 'จ่าย:',
+    en: 'Expense:',
+    ar: 'صرف:'
+  },
+  viewReceiptLink: {
+    th: 'ดูรูปใบเสร็จ',
+    en: 'View Receipt',
+    ar: 'عرض الإيصال'
+  },
+  deleteRecordTitle: {
+    th: 'ลบรายการ',
+    en: 'Delete record',
+    ar: 'حذف السجل'
+  },
+  btnCopyFinanceLine: {
+    th: 'คัดลอกสรุปลง LINE',
+    en: 'Copy LINE Summary',
+    ar: 'نسخ ملخص المالية'
+  },
+  attendanceShortLabel: {
+    th: 'เข้า {rate}%',
+    en: 'Att. {rate}%',
+    ar: 'حضور {rate}%'
+  },
+  noMatchingMembers: {
+    th: 'ไม่พบข้อมูลสมาชิกตามเงื่อนไขที่เลือก',
+    en: 'No members match the selected filter',
+    ar: 'لا يوجد أعضاء مطابقون للتصفية المحددة'
+  },
 
   // Attendance View
   attendanceTitle: {

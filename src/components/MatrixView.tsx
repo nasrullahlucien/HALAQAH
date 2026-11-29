@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { AppData, Member, Session } from '../types';
-import { calculateMemberSummary, formatCurrency, formatThaiDate } from '../utils/calculations';
-import { AlertCircle, CheckCircle2, Search } from 'lucide-react';
+import {
+  calculateMemberSummary,
+  calculateGroupSummary,
+  formatCurrency,
+  formatThaiDate
+} from '../utils/calculations';
+import { AlertCircle, CheckCircle2, Search, Copy, Check, Plus } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface MatrixViewProps {
@@ -10,6 +15,25 @@ interface MatrixViewProps {
   onOpenSessionModal: () => void;
   onSelectSession?: (session: Session) => void;
   isAdmin: boolean;
+}
+
+const THAI_MONTHS_SHORT = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+];
+
+function formatShortBEDate(dateStr: string): string {
+  if (!dateStr) return '-';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  const year = parseInt(parts[0], 10);
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  if (isNaN(year) || isNaN(monthIdx) || isNaN(day) || monthIdx < 0 || monthIdx > 11) {
+    return dateStr;
+  }
+  const beShort = String(year < 2400 ? year + 543 : year).slice(-2);
+  return `${day} ${THAI_MONTHS_SHORT[monthIdx]} ${beShort}`;
 }
 
 export const MatrixView: React.FC<MatrixViewProps> = ({
@@ -22,62 +46,84 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
   const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'overdue' | 'advance'>('all');
+  const [copiedLine, setCopiedLine] = useState(false);
 
   // เรียงลำดับ Sessions จากเก่าไปใหม่ และกรองเฉพาะงวดที่มีการเก็บเงินจริงเท่านั้น (amount_per_session > 0)
   const feeSessions = [...data.sessions]
-    .filter(s => (Number(s.amount_per_session) || 0) > 0)
+    .filter((s) => (Number(s.amount_per_session) || 0) > 0)
     .sort((a, b) => a.session_date.localeCompare(b.session_date));
 
+  const latestFeeSessionDate =
+    feeSessions.length > 0 ? feeSessions[feeSessions.length - 1].session_date : '';
+
   // คำนวณสรุปของสมาชิกทุกคน (เฉพาะงวดที่มีการเก็บเงิน)
-  const memberSummaries = data.members.map(member => 
+  const memberSummaries = data.members.map((member) =>
     calculateMemberSummary(member, feeSessions, data)
   );
 
+  // นับจำนวนค้างชำระ / ล่วงหน้าเฉพาะสมาชิก active ให้ตรงกับป้ายแจ้งเตือนหน้าแรกและเมนูล่าง 100%
+  const activeOverdueList = memberSummaries.filter(
+    (m) => m.isOverdue && m.member.status === 'active'
+  );
+  const activeAdvanceCount = memberSummaries.filter(
+    (m) => m.isAdvance && m.member.status === 'active'
+  ).length;
+
   // กรองตามการค้นหาและ Filter mode
-  const filteredSummaries = memberSummaries.filter(item => {
-    const matchesSearch = item.member.name.toLowerCase().includes(search.toLowerCase()) ||
-                          item.member.member_id.toLowerCase().includes(search.toLowerCase());
+  const filteredSummaries = memberSummaries.filter((item) => {
+    const matchesSearch =
+      item.member.name.toLowerCase().includes(search.toLowerCase()) ||
+      item.member.member_id.toLowerCase().includes(search.toLowerCase());
     if (!matchesSearch) return false;
 
-    if (filterMode === 'overdue') return item.isOverdue;
-    if (filterMode === 'advance') return item.isAdvance;
+    if (filterMode === 'overdue') return item.isOverdue && item.member.status === 'active';
+    if (filterMode === 'advance') return item.isAdvance && item.member.status === 'active';
     return true; // 'all'
   });
 
-  // รวมผลแต่ละคอลัมน์ในแถวด้านล่าง
-  const totalPaidAll = memberSummaries.reduce((sum, s) => sum + s.totalPaid, 0);
-  const totalExpectedAll = memberSummaries.reduce((sum, s) => sum + s.totalExpected, 0);
-  const totalNetBalanceAll = memberSummaries.reduce((sum, s) => sum + s.netBalance, 0);
+  // รวมผลแต่ละคอลัมน์ในแถวด้านล่าง (คำนวณตามรายการที่กรองอยู่)
+  const totalPaidAll = filteredSummaries.reduce((sum, s) => sum + s.totalPaid, 0);
+  const totalExpectedAll = filteredSummaries.reduce((sum, s) => sum + s.totalExpected, 0);
+  const totalNetBalanceAll = filteredSummaries.reduce((sum, s) => sum + s.netBalance, 0);
 
   // คำนวณยอดเงินที่เก็บได้ในแต่ละงวด (จาก FIFO allocation)
-  const sessionTotalCollected = feeSessions.map(session => {
-    return memberSummaries.reduce((sum, s) => {
+  const sessionTotalCollected = feeSessions.map((session) => {
+    return filteredSummaries.reduce((sum, s) => {
       const status = s.sessionPaymentStatus[session.session_date];
       return sum + (status ? status.allocatedAmount : 0);
     }, 0);
   });
 
-  return (
-    <div className="space-y-4 pb-20">
-      {/* 1. แถบควบคุมและค้นหา (Filters & Search) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">{t('matrixTitle')}</h2>
-            <p className="text-xs text-slate-500">
-              {t('matrixSubtitle')}
-            </p>
-          </div>
-          {isAdmin && (
-            <button
-              onClick={onOpenSessionModal}
-              className="text-xs font-semibold px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors shadow-xs"
-            >
-              + {t('addSession')}
-            </button>
-          )}
-        </div>
+  // คัดลอกสรุปยอดเงินกองกลางและรายชื่อค้างชำระลง LINE
+  const handleCopyFinanceLine = () => {
+    const groupSummary = calculateGroupSummary(data);
+    const todayStr = formatThaiDate(new Date().toISOString().split('T')[0]);
+    let msg = `💰 สรุปการเงิน${data.config.group_name ? ` (${data.config.group_name})` : 'หะละเกาะฮฺ'}\n📅 อัปเดต ณ วันที่ ${todayStr}\n\n`;
+    msg += `🏦 ยอดเงินกองกลางคงเหลือ: ฿${formatCurrency(groupSummary.groupBalance)}\n`;
+    msg += `📈 รายรับสะสม: ฿${formatCurrency(groupSummary.totalInflows)}\n`;
+    msg += `📉 รายจ่ายสะสม: ฿${formatCurrency(groupSummary.totalOutflows)}\n`;
 
+    if (activeOverdueList.length === 0) {
+      msg += `\n✅ สมาชิกทุกท่านชำระครบ 100% ญาซากุมุลลอฮุคอยร็อน ✨`;
+    } else {
+      msg += `\n📋 รายการค้างชำระ (${activeOverdueList.length} ท่าน / รวม ฿${formatCurrency(
+        groupSummary.totalOverdueAmount
+      )}):\n`;
+      activeOverdueList.forEach((item, i) => {
+        msg += `${i + 1}. ${item.member.name} — ฿${formatCurrency(Math.abs(item.netBalance))} (${item.overdueSessionsCount} งวด)\n`;
+      });
+      msg += `\nสามารถทยอยชำระหรือโอนเข้ากองกลางได้ตามสะดวกครับ ญาซากุมุลลอฮุคอยร็อน 🤲`;
+    }
+
+    navigator.clipboard.writeText(msg);
+    setCopiedLine(true);
+    setTimeout(() => setCopiedLine(false), 2000);
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* 1. แถบควบคุม ค้นหา ฟิลเตอร์ และปุ่มลัด (กระชับ ไม่ซ้ำซ้อนหัวข้อ) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5 shadow-xs">
         <div className="flex flex-col sm:flex-row gap-2">
           {/* ค้นหาชื่อ */}
           <div className="relative flex-1">
@@ -91,41 +137,71 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
             />
           </div>
 
-          {/* ฟิลเตอร์สถานะ */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* ปุ่มคัดลอกสรุปลง LINE */}
             <button
-              onClick={() => setFilterMode('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
-                filterMode === 'all'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {t('filterAll')} ({memberSummaries.length})
-            </button>
-            <button
-              onClick={() => setFilterMode('overdue')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
-                filterMode === 'overdue'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-              }`}
-            >
-              <AlertCircle size={13} />
-              <span>{t('filterOverdue')} ({memberSummaries.filter(m => m.isOverdue).length})</span>
-            </button>
-            <button
-              onClick={() => setFilterMode('advance')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
-                filterMode === 'advance'
-                  ? 'bg-emerald-700 text-white'
+              type="button"
+              onClick={handleCopyFinanceLine}
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl transition-all shadow-2xs active:scale-95 ${
+                copiedLine
+                  ? 'bg-emerald-600 text-white'
                   : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
               }`}
             >
-              <CheckCircle2 size={13} />
-              <span>{t('filterAdvance')} ({memberSummaries.filter(m => m.isAdvance).length})</span>
+              {copiedLine ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copiedLine ? t('copiedDone') : t('btnCopyFinanceLine')}</span>
             </button>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onOpenSessionModal}
+                className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors shadow-2xs shrink-0"
+              >
+                <Plus size={14} /> {t('addSession')}
+              </button>
+            )}
           </div>
+        </div>
+
+        {/* ฟิลเตอร์สถานะ */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button
+            onClick={() => setFilterMode('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+              filterMode === 'all'
+                ? 'bg-slate-900 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            {t('filterAll')} ({memberSummaries.length})
+          </button>
+          <button
+            onClick={() => setFilterMode('overdue')}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+              filterMode === 'overdue'
+                ? 'bg-rose-600 text-white'
+                : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+            }`}
+          >
+            <AlertCircle size={13} />
+            <span>
+              {t('filterOverdue')} ({activeOverdueList.length})
+            </span>
+          </button>
+          <button
+            onClick={() => setFilterMode('advance')}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+              filterMode === 'advance'
+                ? 'bg-emerald-700 text-white'
+                : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+            }`}
+          >
+            <CheckCircle2 size={13} />
+            <span>
+              {t('filterAdvance')} ({activeAdvanceCount})
+            </span>
+          </button>
         </div>
       </div>
 
@@ -153,26 +229,37 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
             <thead>
               <tr className="bg-slate-100/90 text-slate-700 border-b border-slate-200 font-semibold">
                 {/* คอลัมน์ที่ 1: ชื่อสมาชิก (Freeze Sticky ด้านซ้าย) */}
-                <th className="sticky-col-first bg-slate-100 py-3 px-3 min-w-[130px] border-r border-slate-200 z-20">
+                <th className="sticky-col-first bg-slate-100 py-3 px-3 min-w-[135px] border-r border-slate-200 z-20 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                   {t('colMemberName')}
                 </th>
 
                 {/* คอลัมน์ Sessions แต่ละงวดที่มีการเก็บเงิน */}
-                {feeSessions.map((session, idx) => (
-                  <th
-                    key={session.session_id}
-                    onClick={() => onSelectSession?.(session)}
-                    className="py-3 px-2 text-center min-w-[85px] border-r border-slate-200 cursor-pointer hover:bg-slate-200/80 transition-colors select-none"
-                    title="แตะเพื่อดูรายละเอียด / แก้ไข / ลบงวดนี้"
-                  >
-                    <div className="font-bold text-slate-900 leading-tight">
-                      {formatThaiDate(session.session_date, { yearOffset: false })}
-                    </div>
-                    <div className="text-[10px] text-slate-500 font-normal">
-                      {t('colSessionPrefix', { num: idx + 1 })} (฿{session.amount_per_session})
-                    </div>
-                  </th>
-                ))}
+                {feeSessions.map((session, idx) => {
+                  const isLatest = session.session_date === latestFeeSessionDate;
+                  return (
+                    <th
+                      key={session.session_id}
+                      onClick={() => onSelectSession?.(session)}
+                      className={`py-2.5 px-2 text-center min-w-[82px] border-r border-slate-200 cursor-pointer transition-colors select-none ${
+                        isLatest
+                          ? 'bg-emerald-50/90 hover:bg-emerald-100/80'
+                          : 'hover:bg-slate-200/80'
+                      }`}
+                      title={formatThaiDate(session.session_date)}
+                    >
+                      <div
+                        className={`font-bold leading-tight ${
+                          isLatest ? 'text-emerald-900' : 'text-slate-900'
+                        }`}
+                      >
+                        {formatShortBEDate(session.session_date)}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-normal mt-0.5">
+                        {t('colSessionPrefix', { num: idx + 1 })} (฿{session.amount_per_session})
+                      </div>
+                    </th>
+                  );
+                })}
 
                 {/* คอลัมน์สรุป */}
                 <th className="py-3 px-3 text-right min-w-[85px] bg-slate-50 border-r border-slate-200">
@@ -195,7 +282,7 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                     colSpan={feeSessions.length + 4}
                     className="py-8 text-center text-slate-400 text-xs"
                   >
-                    ไม่พบข้อมูลสมาชิกตามเงื่อนไขที่เลือก
+                    {t('noMatchingMembers')}
                   </td>
                 </tr>
               ) : (
@@ -208,27 +295,41 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
                       onClick={() => onSelectMember(m)}
                     >
                       {/* สมาชิก (Sticky Column) */}
-                      <td className="sticky-col-first bg-white group-hover:bg-slate-50/80 py-2.5 px-3 border-r border-slate-200 z-10">
-                        <div className="font-semibold text-slate-900 flex items-center justify-between">
+                      <td className="sticky-col-first bg-white group-hover:bg-slate-50 py-2.5 px-3 border-r border-slate-200 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+                        <div className="font-semibold text-slate-900 flex items-center justify-between gap-1">
                           <span className="truncate max-w-[100px]">{m.name}</span>
-                          <span className="text-[10px] font-mono text-slate-400">{m.member_id}</span>
+                          <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                            {m.member_id}
+                          </span>
                         </div>
-                        {item.attendanceStats.totalSessions > 0 && (
-                          <div className="text-[10px] text-slate-400">
-                            เข้า {item.attendanceStats.attendanceRate}%
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                          {item.attendanceStats.totalSessions > 0 && (
+                            <span>
+                              {t('attendanceShortLabel', {
+                                rate: item.attendanceStats.attendanceRate
+                              })}
+                            </span>
+                          )}
+                          {m.status === 'inactive' && (
+                            <span className="text-amber-600 font-medium">
+                              ({t('statusInactive')})
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* แต่ละ Session ที่มีการเก็บเงิน */}
                       {feeSessions.map((session) => {
                         const sStatus = item.sessionPaymentStatus[session.session_date];
                         const statusType = sStatus?.status || 'unpaid';
+                        const isLatest = session.session_date === latestFeeSessionDate;
 
                         return (
                           <td
                             key={session.session_id}
-                            className="py-2.5 px-2 text-center border-r border-slate-200"
+                            className={`py-2.5 px-2 text-center border-r border-slate-200 ${
+                              isLatest ? 'bg-emerald-50/25' : ''
+                            }`}
                           >
                             {statusType === 'paid' && (
                               <span className="inline-flex items-center justify-center w-full py-1 px-1.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px] shadow-2xs">
@@ -294,13 +395,16 @@ export const MatrixView: React.FC<MatrixViewProps> = ({
             {/* Total Row แถวรวมด้านล่าง */}
             <tfoot>
               <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-                <td className="sticky-col-first bg-slate-100 py-3 px-3 border-r border-slate-300 z-10">
-                  {t('grandTotal')} ({memberSummaries.length})
+                <td className="sticky-col-first bg-slate-100 py-3 px-3 border-r border-slate-300 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                  {t('grandTotal')} ({filteredSummaries.length})
                 </td>
 
                 {/* รวมแต่ละ Session */}
                 {sessionTotalCollected.map((amount, idx) => (
-                  <td key={idx} className="py-3 px-2 text-center border-r border-slate-300 font-mono text-emerald-700">
+                  <td
+                    key={idx}
+                    className="py-3 px-2 text-center border-r border-slate-300 font-mono text-emerald-700"
+                  >
                     ฿{formatCurrency(amount)}
                   </td>
                 ))}
