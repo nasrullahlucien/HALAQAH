@@ -353,7 +353,9 @@ function getAllData() {
     sessions: sessions.map(s => ({
       session_id: String(s.session_id || ''),
       session_date: formatDateOnly(s.session_date),
-      amount_per_session: Number(s.amount_per_session || 20),
+      amount_per_session: (s.amount_per_session !== '' && s.amount_per_session !== null && s.amount_per_session !== undefined)
+        ? Number(s.amount_per_session)
+        : 20,
       topic_or_note: String(s.topic_or_note || ''),
       created_at: s.created_at ? formatDateString(s.created_at) : ''
     })).sort((a, b) => a.session_date.localeCompare(b.session_date)),
@@ -571,7 +573,9 @@ function handleSaveAmanah(payload) {
 
 function handleAddSession(payload) {
   const sessionDate = formatDateOnly(payload.session_date);
-  const amount = Number(payload.amount_per_session || 20);
+  const amount = (payload.amount_per_session !== undefined && payload.amount_per_session !== '' && payload.amount_per_session !== null)
+    ? Number(payload.amount_per_session)
+    : 20;
   const topicOrNote = String(payload.topic_or_note || '').trim();
 
   if (!sessionDate) throw new Error('กรุณาระบุวันที่นัดพบ');
@@ -597,7 +601,9 @@ function handleAddSession(payload) {
 function handleUpdateSession(payload) {
   const sessionId = String(payload.session_id || '').trim();
   const newDate = formatDateOnly(payload.session_date);
-  const amount = Number(payload.amount_per_session !== undefined ? payload.amount_per_session : 20);
+  const amount = (payload.amount_per_session !== undefined && payload.amount_per_session !== '' && payload.amount_per_session !== null)
+    ? Number(payload.amount_per_session)
+    : 20;
   const topicOrNote = String(payload.topic_or_note || '').trim();
 
   if (!sessionId) throw new Error('กรุณาระบุ session_id');
