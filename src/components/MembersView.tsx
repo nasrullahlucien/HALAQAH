@@ -22,7 +22,17 @@ interface MembersViewProps {
   selectedMember: Member | null;
   onSelectMember: (member: Member | null) => void;
   onOpenAdminModal: () => void;
+  onQuickRecordPayment?: (memberId: string) => void;
   onRefreshData: () => void;
+}
+
+// ดึงตัวอักษรแรกที่ชัดเจนสำหรับ Avatar (ตัดคำนำหน้า อ. และไม่ตัดครึ่งสระไทย)
+function getMemberAvatarChar(name: string): string {
+  const cleaned = name.replace(/^(อ\.|อุสตาซ|นาย|นางสาว|นาง)\s*/u, '').trim();
+  if (!cleaned) return name.charAt(0) || '?';
+  // เลือกพยัญชนะฐานตัวแรก (ภาษาไทย อังกฤษ หรืออาหรับ)
+  const match = cleaned.match(/[\u0E01-\u0E2EA-Za-z\u0621-\u064A]/);
+  return match ? match[0].toUpperCase() : cleaned.charAt(0).toUpperCase();
 }
 
 export const MembersView: React.FC<MembersViewProps> = ({
@@ -32,6 +42,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
   selectedMember,
   onSelectMember,
   onOpenAdminModal,
+  onQuickRecordPayment,
   onRefreshData
 }) => {
   const { t } = useLanguage();
@@ -47,9 +58,12 @@ export const MembersView: React.FC<MembersViewProps> = ({
   const [editInitial, setEditInitial] = useState('0');
   const [saving, setSaving] = useState(false);
 
+  // เฉพาะงวดที่มีการเก็บเงิน (ให้ตรงกับตารางเงิน 100%)
+  const feeSessions = data.sessions.filter((s) => (Number(s.amount_per_session) || 0) > 0);
+
   // คำนวณสรุปของทุกคน
   const summaries = data.members.map((m) =>
-    calculateMemberSummary(m, data.sessions, data)
+    calculateMemberSummary(m, feeSessions, data)
   );
 
   const filteredMembers = summaries.filter(
@@ -60,7 +74,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
 
   // ข้อมูลสมาชิกที่กำลังเปิดดูโปรไฟล์
   const activeSummary = selectedMember
-    ? calculateMemberSummary(selectedMember, data.sessions, data)
+    ? calculateMemberSummary(selectedMember, feeSessions, data)
     : null;
 
   const handleStartEdit = (m: Member) => {
@@ -108,7 +122,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
     }
 
     if (!newMemberName.trim()) {
-      alert(t('enterExpenseDesc'));
+      alert(t('enterMemberNameRequired'));
       return;
     }
 
@@ -174,7 +188,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
                     item.isOverdue
                       ? 'bg-rose-100 text-rose-700 border border-rose-200'
                       : item.isAdvance
@@ -182,7 +196,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
                       : 'bg-slate-100 text-slate-700'
                   }`}
                 >
-                  {m.name.slice(0, 2)}
+                  {getMemberAvatarChar(m.name)}
                 </div>
 
                 <div>
@@ -200,7 +214,12 @@ export const MembersView: React.FC<MembersViewProps> = ({
                   <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
                     <span>{t('colTotalPaid')} ฿{formatCurrency(item.totalPaid)}</span>
                     <span>•</span>
-                    <span>{t('attendanceRate')} {item.attendanceStats.attendanceRate}%</span>
+                    <span>
+                      {t('attendanceRate')}{' '}
+                      {item.attendanceStats.totalSessions > 0
+                        ? `${item.attendanceStats.attendanceRate}%`
+                        : '-'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -235,8 +254,17 @@ export const MembersView: React.FC<MembersViewProps> = ({
       {/* 3. Modal โปรไฟล์สมาชิกแบบเจาะลึก (Member Detail Modal) */}
       {/* ========================================================= */}
       {selectedMember && activeSummary && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar relative">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
+          onClick={() => {
+            onSelectMember(null);
+            setIsEditing(false);
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               onClick={() => {
                 onSelectMember(null);
@@ -249,10 +277,10 @@ export const MembersView: React.FC<MembersViewProps> = ({
             </button>
 
             {/* Profile Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 pr-8">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-base shadow-xs">
-                  {selectedMember.name.slice(0, 2)}
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-lg shadow-xs">
+                  {getMemberAvatarChar(selectedMember.name)}
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -392,6 +420,17 @@ export const MembersView: React.FC<MembersViewProps> = ({
                   </span>
                 </div>
               </div>
+
+              {isAdmin && onQuickRecordPayment && (
+                <button
+                  type="button"
+                  onClick={() => onQuickRecordPayment(selectedMember.member_id)}
+                  className="mt-3 w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-98"
+                >
+                  <ArrowDownLeft size={14} />
+                  <span>+ {t('recordPaymentForMemberBtn')}</span>
+                </button>
+              )}
             </div>
 
             {/* สถิติการเข้าพบ (Attendance) */}
@@ -401,7 +440,9 @@ export const MembersView: React.FC<MembersViewProps> = ({
                   การเข้าร่วมพบปะ (Attendance)
                 </span>
                 <span className="text-xs font-extrabold text-emerald-700 font-mono">
-                  {activeSummary.attendanceStats.attendanceRate}%
+                  {activeSummary.attendanceStats.totalSessions > 0
+                    ? `${activeSummary.attendanceStats.attendanceRate}%`
+                    : '-'}
                 </span>
               </div>
 
@@ -409,7 +450,13 @@ export const MembersView: React.FC<MembersViewProps> = ({
               <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
                 <div
                   className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                  style={{ width: `${activeSummary.attendanceStats.attendanceRate}%` }}
+                  style={{
+                    width: `${
+                      activeSummary.attendanceStats.totalSessions > 0
+                        ? activeSummary.attendanceStats.attendanceRate
+                        : 0
+                    }%`
+                  }}
                 />
               </div>
 
@@ -498,8 +545,14 @@ export const MembersView: React.FC<MembersViewProps> = ({
       {/* 4. Modal เพิ่มสมาชิกใหม่ (Add Member Modal) */}
       {/* ========================================================= */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               onClick={() => setShowAddModal(false)}
               className="absolute top-4 right-4 text-slate-400 p-1"

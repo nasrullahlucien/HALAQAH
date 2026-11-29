@@ -699,6 +699,11 @@ export const translations: Translations = {
     en: 'Record Payment',
     ar: 'تسجيل دفعة لهذا العضو'
   },
+  enterMemberNameRequired: {
+    th: 'กรุณากรอกชื่อสมาชิก',
+    en: 'Please enter member name',
+    ar: 'يرجى إدخال اسم العضو'
+  },
 
   // Attendance View
   attendanceTitle: {

@@ -137,7 +137,7 @@ export const QuranView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 pb-20">
+    <div className="space-y-3">
       {/* ซ่อน Audio element ไว้ควบคุม */}
       <audio 
         ref={audioRef} 
@@ -145,48 +145,31 @@ export const QuranView: React.FC = () => {
         onError={() => setIsPlaying(false)}
       />
 
-      {/* 1. Header Card */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
-                <BookOpen size={20} />
-              </span>
-              <span>{t('quranTitle')}</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              {t('quranSubtitle')}
-            </p>
-          </div>
+      {/* 1. แถบสลับโหมดย่อย: ตัฟซีร vs อ่าน & ฟังเสียง (กระชับ ไม่ซ้ำซ้อนหัวข้อวิชาการ) */}
+      <div className="bg-slate-200/80 p-1 rounded-2xl grid grid-cols-2 text-xs font-semibold">
+        <button
+          onClick={() => setSubMode('tafseer')}
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl transition-all ${
+            subMode === 'tafseer'
+              ? 'bg-white text-emerald-800 shadow-xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Lightbulb size={15} className={subMode === 'tafseer' ? 'text-amber-500' : ''} />
+          <span>{t('quranTafseerMode')}</span>
+        </button>
 
-          {/* แถบสลับโหมด: ตัฟซีร vs อ่าน & ฟังเสียง */}
-          <div className="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-semibold self-start sm:self-auto">
-            <button
-              onClick={() => setSubMode('tafseer')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                subMode === 'tafseer'
-                  ? 'bg-white text-emerald-800 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Lightbulb size={14} />
-              <span>{t('quranTafseerMode')}</span>
-            </button>
-
-            <button
-              onClick={() => setSubMode('mushaf')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
-                subMode === 'mushaf'
-                  ? 'bg-white text-emerald-800 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <BookMarked size={14} />
-              <span>{t('quranReadMode')}</span>
-            </button>
-          </div>
-        </div>
+        <button
+          onClick={() => setSubMode('mushaf')}
+          className={`flex items-center justify-center gap-1.5 py-2 rounded-xl transition-all ${
+            subMode === 'mushaf'
+              ? 'bg-white text-emerald-800 shadow-xs font-bold'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <BookMarked size={15} className={subMode === 'mushaf' ? 'text-emerald-600' : ''} />
+          <span>{t('quranReadMode')}</span>
+        </button>
       </div>
 
       {/* ========================================================= */}

@@ -35,8 +35,15 @@ export const AmanahView: React.FC<AmanahViewProps> = ({
   );
 
   const [selectedDate, setSelectedDate] = useState<string>(
-    sortedAmanah[0]?.session_date || '2026-09-23'
+    sortedAmanah[0]?.session_date || new Date().toISOString().split('T')[0]
   );
+
+  // ซิงค์ selectedDate อัตโนมัติเมื่อโหลดข้อมูลอามานะฮ์จริงจาก Google Sheets เสร็จ
+  useEffect(() => {
+    if (sortedAmanah.length > 0 && !amanahList.some((a) => a.session_date === selectedDate)) {
+      setSelectedDate(sortedAmanah[0].session_date);
+    }
+  }, [data.amanah, selectedDate]);
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -193,7 +200,7 @@ export const AmanahView: React.FC<AmanahViewProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-20">
+    <div className="space-y-4">
       {/* 1. Header & Date Selector */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
         <div className="flex items-center justify-between">
@@ -306,7 +313,7 @@ export const AmanahView: React.FC<AmanahViewProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        อ.{name}
+                        {name.startsWith('อ.') ? name : `อ.${name}`}
                       </span>
                     </div>
                   </div>

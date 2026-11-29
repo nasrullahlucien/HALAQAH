@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, X, Wallet, Users } from 'lucide-react';
 import { executeAdminAction } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -29,6 +29,17 @@ export const SessionModal: React.FC<SessionModalProps> = ({
   const [topic, setTopic] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  // รีเซ็ตฟอร์มทุกครั้งที่เปิด Modal ใหม่ ไม่ให้หัวข้อหรือ error เดิมค้างอยู่
+  useEffect(() => {
+    if (isOpen) {
+      setSessionDate(new Date().toISOString().split('T')[0]);
+      setHasFee(true);
+      setAmount(String(defaultAmount || 20));
+      setTopic('');
+      setError('');
+    }
+  }, [isOpen, defaultAmount]);
 
   if (!isOpen) return null;
 
@@ -69,8 +80,14 @@ export const SessionModal: React.FC<SessionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg"

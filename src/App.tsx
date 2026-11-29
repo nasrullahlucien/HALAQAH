@@ -189,6 +189,14 @@ export const App: React.FC = () => {
             selectedMember={selectedMember}
             onSelectMember={setSelectedMember}
             onOpenAdminModal={() => setIsAdminModalOpen(true)}
+            onQuickRecordPayment={(memberId) => {
+              setSelectedMember(null);
+              setActiveTab('finance');
+              setFinanceSubTab('transactions');
+              setTransactionInitialTab('income');
+              setTransactionInitialMemberId(memberId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onRefreshData={loadData}
           />
         )}
