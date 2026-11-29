@@ -16,6 +16,7 @@ import { AdminPinModal } from './components/AdminPinModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SessionModal } from './components/SessionModal';
 import { EditSessionModal } from './components/EditSessionModal';
+import { ThemeModal } from './components/ThemeModal';
 
 const ADMIN_PIN_SESSION_KEY = 'halaqah_admin_pin';
 
@@ -70,6 +71,7 @@ export const App: React.FC = () => {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
+  const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
   const [selectedSessionForEdit, setSelectedSessionForEdit] = useState<Session | null>(null);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
 
@@ -108,7 +110,7 @@ export const App: React.FC = () => {
   const groupSummary = calculateGroupSummary(data);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen app-shell text-slate-800 flex flex-col font-sans">
       {/* Header แถบด้านบน */}
       <Header
         groupName={data.config.group_name || 'กลุ่มหะละเกาะฮฺ'}
@@ -116,6 +118,7 @@ export const App: React.FC = () => {
         isOffline={isOffline}
         isLoading={isLoading}
         onRefresh={loadData}
+        onOpenThemeModal={() => setIsThemeModalOpen(true)}
         onOpenAdminModal={() => setIsAdminModalOpen(true)}
         onOpenSettingsModal={() => setIsSettingsModalOpen(true)}
       />
@@ -247,6 +250,11 @@ export const App: React.FC = () => {
         onClose={() => setSelectedSessionForEdit(null)}
         onOpenAdminModal={() => setIsAdminModalOpen(true)}
         onRefreshData={loadData}
+      />
+
+      <ThemeModal
+        isOpen={isThemeModalOpen}
+        onClose={() => setIsThemeModalOpen(false)}
       />
     </div>
   );

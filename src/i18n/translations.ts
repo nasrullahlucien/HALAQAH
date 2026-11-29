@@ -705,6 +705,58 @@ export const translations: Translations = {
     ar: 'يرجى إدخال اسم العضو'
   },
 
+  // Theme & Dark Mode Modal
+  themeModalTitle: {
+    th: 'ธีมสี & โหมดมืด',
+    en: 'Themes & Dark Mode',
+    ar: 'الألوان والوضع الليلي'
+  },
+  themeModalSubtitle: {
+    th: 'ปรับแต่งสีหน้าจอส่วนตัว (บันทึกเฉพาะเครื่องของคุณ)',
+    en: 'Personalize appearance (saved on this device only)',
+    ar: 'خصص مظهر التطبيق (يُحفظ على جهازك فقط)'
+  },
+  darkModeOn: {
+    th: 'โหมดมืด (เปิดอยู่)',
+    en: 'Dark Mode (On)',
+    ar: 'الوضع الليلي (مفعّل)'
+  },
+  lightModeOn: {
+    th: 'โหมดกลางวัน (สว่าง)',
+    en: 'Light Mode',
+    ar: 'الوضع النهاري'
+  },
+  darkModeDesc: {
+    th: 'ถนอมสายตาสำหรับอ่านกุรอานหรือใช้งานตอนกลางคืน',
+    en: 'Eye-friendly contrast for evening sessions & reading',
+    ar: 'مريح للعين أثناء اللقاءات المسائية وتلاوة القرآن'
+  },
+  selectColorTheme: {
+    th: 'เลือกชุดสีธีม (5 ธีม)',
+    en: 'Color Themes (5)',
+    ar: 'اختر لون الثيم (5 ألوان)'
+  },
+  freeAllThemes: {
+    th: 'ใช้งานได้ฟรีทุกธีม',
+    en: 'All themes unlocked',
+    ar: 'جميع الألوان مجانية'
+  },
+  themeActiveLabel: {
+    th: 'ใช้อยู่',
+    en: 'Active',
+    ar: 'مفعّل'
+  },
+  themeAvailableLabel: {
+    th: 'แตะเพื่อใช้',
+    en: 'Tap to use',
+    ar: 'اختر'
+  },
+  themeDoneBtn: {
+    th: 'เรียบร้อย',
+    en: 'Done',
+    ar: 'تم'
+  },
+
   // Attendance View
   attendanceTitle: {
     th: 'เช็คชื่อการเข้าพบ (Attendance)',

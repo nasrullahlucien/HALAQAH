@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, ShieldCheck, ShieldAlert, Settings, WifiOff } from 'lucide-react';
+import { RefreshCw, ShieldCheck, ShieldAlert, Settings, WifiOff, Palette } from 'lucide-react';
 import { LanguageSelector } from './LanguageSelector';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -9,6 +9,7 @@ interface HeaderProps {
   isOffline: boolean;
   isLoading: boolean;
   onRefresh: () => void;
+  onOpenThemeModal: () => void;
   onOpenAdminModal: () => void;
   onOpenSettingsModal: () => void;
 }
@@ -19,6 +20,7 @@ export const Header: React.FC<HeaderProps> = ({
   isOffline,
   isLoading,
   onRefresh,
+  onOpenThemeModal,
   onOpenAdminModal,
   onOpenSettingsModal
 }) => {
@@ -46,9 +48,19 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-1.5 rtl:space-x-reverse">
+        <div className="flex items-center space-x-1 sm:space-x-1.5 rtl:space-x-reverse shrink-0">
           {/* ตัวเลือกภาษา */}
           <LanguageSelector />
+
+          {/* ปุ่มเลือกธีมสี & โหมดมืด */}
+          <button
+            onClick={onOpenThemeModal}
+            className="p-2 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors active:scale-95"
+            title={t('themeModalTitle')}
+            aria-label={t('themeModalTitle')}
+          >
+            <Palette size={17} />
+          </button>
 
           {/* ปุ่ม Refresh ข้อมูล */}
           <button

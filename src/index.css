@@ -2,15 +2,167 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================================= */
+/* 5 Curated Theme Color Palettes (RGB triplets for Tailwind) */
+/* ========================================================= */
+
+/* 1. Emerald Classic (Default) */
+:root,
+[data-theme="emerald"] {
+  --app-bg: #f8fafc;
+  --t-50: 236 253 245;
+  --t-100: 209 250 229;
+  --t-200: 167 243 208;
+  --t-300: 110 231 183;
+  --t-400: 52 211 153;
+  --t-500: 16 185 129;
+  --t-600: 5 150 105;
+  --t-700: 4 120 87;
+  --t-800: 6 95 70;
+  --t-900: 6 78 59;
+  --t-950: 2 44 34;
+
+  --a-50: 240 253 250;
+  --a-100: 204 251 241;
+  --a-200: 153 246 228;
+  --a-300: 94 234 212;
+  --a-400: 45 212 191;
+  --a-500: 20 184 166;
+  --a-600: 13 148 136;
+  --a-700: 15 118 110;
+  --a-800: 17 94 89;
+  --a-900: 19 78 74;
+  --a-950: 4 47 46;
+}
+
+/* 2. Executive Navy (สุขุมกรมท่า) */
+[data-theme="navy"] {
+  --app-bg: #f5f7fb;
+  --t-50: 239 246 255;
+  --t-100: 219 234 254;
+  --t-200: 191 219 254;
+  --t-300: 147 197 253;
+  --t-400: 96 165 250;
+  --t-500: 59 130 246;
+  --t-600: 37 99 235;
+  --t-700: 29 78 216;
+  --t-800: 30 64 175;
+  --t-900: 30 58 138;
+  --t-950: 23 37 84;
+
+  --a-50: 238 242 255;
+  --a-100: 224 231 255;
+  --a-200: 199 210 254;
+  --a-300: 165 180 252;
+  --a-400: 129 140 248;
+  --a-500: 99 102 241;
+  --a-600: 79 70 229;
+  --a-700: 67 56 202;
+  --a-800: 55 48 163;
+  --a-900: 49 46 129;
+  --a-950: 30 27 75;
+}
+
+/* 3. Warm Sand Gold (ทรายทองอบอุ่น) */
+[data-theme="gold"] {
+  --app-bg: #fdfaf3;
+  --t-50: 255 251 235;
+  --t-100: 254 243 199;
+  --t-200: 253 230 138;
+  --t-300: 252 211 77;
+  --t-400: 251 191 36;
+  --t-500: 245 158 11;
+  --t-600: 217 119 6;
+  --t-700: 180 83 9;
+  --t-800: 146 64 14;
+  --t-900: 120 53 15;
+  --t-950: 69 26 3;
+
+  --a-50: 255 247 237;
+  --a-100: 255 237 213;
+  --a-200: 254 215 170;
+  --a-300: 253 186 116;
+  --a-400: 251 146 60;
+  --a-500: 249 115 22;
+  --a-600: 234 88 12;
+  --a-700: 194 65 12;
+  --a-800: 154 52 18;
+  --a-900: 124 45 18;
+  --a-950: 67 20 7;
+}
+
+/* 4. Olive Minimal (เขียวมะกอก) */
+[data-theme="olive"] {
+  --app-bg: #f7f8f4;
+  --t-50: 247 254 231;
+  --t-100: 236 252 203;
+  --t-200: 217 249 157;
+  --t-300: 190 242 100;
+  --t-400: 163 230 53;
+  --t-500: 132 204 22;
+  --t-600: 101 163 13;
+  --t-700: 77 124 15;
+  --t-800: 63 98 18;
+  --t-900: 54 83 20;
+  --t-950: 26 46 5;
+
+  --a-50: 240 253 244;
+  --a-100: 220 252 231;
+  --a-200: 187 247 208;
+  --a-300: 134 239 172;
+  --a-400: 74 222 128;
+  --a-500: 34 197 94;
+  --a-600: 22 163 74;
+  --a-700: 21 128 61;
+  --a-800: 22 101 52;
+  --a-900: 20 83 45;
+  --a-950: 5 46 22;
+}
+
+/* 5. Monochrome Studio (โมโนโครม) */
+[data-theme="mono"] {
+  --app-bg: #f6f6f7;
+  --t-50: 244 244 245;
+  --t-100: 228 228 231;
+  --t-200: 212 212 216;
+  --t-300: 161 161 170;
+  --t-400: 113 113 122;
+  --t-500: 82 82 91;
+  --t-600: 39 39 42;
+  --t-700: 24 24 27;
+  --t-800: 24 24 27;
+  --t-900: 9 9 11;
+  --t-950: 9 9 11;
+
+  --a-50: 244 244 245;
+  --a-100: 228 228 231;
+  --a-200: 212 212 216;
+  --a-300: 161 161 170;
+  --a-400: 113 113 122;
+  --a-500: 82 82 91;
+  --a-600: 63 63 70;
+  --a-700: 39 39 42;
+  --a-800: 24 24 27;
+  --a-900: 9 9 11;
+  --a-950: 9 9 11;
+}
+
 @layer base {
   html {
     font-family: 'Sarabun', 'Prompt', system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
-  
+
   body {
     overscroll-behavior-y: none;
+    background-color: var(--app-bg);
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
+}
+
+.app-shell {
+  background-color: var(--app-bg);
+  transition: background-color 0.25s ease;
 }
 
 /* Custom scrollbar for mobile swipeable tables */
@@ -35,4 +187,219 @@
   position: sticky;
   left: 0;
   z-index: 10;
+}
+
+/* ========================================================= */
+/* Global Dark Mode (html.dark) — Crisp & Comfortable Night UI */
+/* ========================================================= */
+html.dark {
+  --app-bg: #0b1120;
+  color-scheme: dark;
+}
+
+html.dark .app-shell {
+  background-color: #0b1120;
+  color: #e2e8f0;
+}
+
+/* Card & Navigation Surfaces */
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #111827 !important;
+}
+html.dark .bg-white\/80 {
+  background-color: rgba(17, 24, 39, 0.85) !important;
+}
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/80 {
+  background-color: #162032 !important;
+}
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-100\/70 {
+  background-color: #1e293b !important;
+}
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/80 {
+  background-color: #273449 !important;
+}
+
+/* Hover States in Dark Mode */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .group:hover .group-hover\:bg-slate-50 {
+  background-color: #1a2538 !important;
+}
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-slate-200\/80:hover {
+  background-color: #283548 !important;
+}
+
+/* Borders & Dividers */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: #243146 !important;
+}
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2b3f !important;
+}
+
+/* Typography in Dark Mode */
+html.dark .text-slate-900 {
+  color: #f8fafc !important;
+}
+html.dark .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+html.dark .text-slate-600 {
+  color: #94a3b8 !important;
+}
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html.dark .text-slate-400 {
+  color: #64748b !important;
+}
+
+/* Soft Tinted Badges & Cards in Dark Mode */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/60,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-50\/90 {
+  background-color: rgb(var(--t-500) / 0.14) !important;
+}
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/80,
+html.dark .bg-emerald-100\/70,
+html.dark .bg-emerald-100\/40 {
+  background-color: rgb(var(--t-500) / 0.22) !important;
+}
+html.dark .text-emerald-900,
+html.dark .text-emerald-800,
+html.dark .text-emerald-700,
+html.dark .text-emerald-600 {
+  color: rgb(var(--t-300)) !important;
+}
+html.dark .border-emerald-100,
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/90,
+html.dark .border-emerald-300 {
+  border-color: rgb(var(--t-500) / 0.35) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/70,
+html.dark .bg-rose-50\/80 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+html.dark .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.24) !important;
+}
+html.dark .text-rose-800,
+html.dark .text-rose-700,
+html.dark .text-rose-600 {
+  color: #fda4af !important;
+}
+html.dark .border-rose-200,
+html.dark .border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/70 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+}
+html.dark .text-amber-900,
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+html.dark .border-amber-200,
+html.dark .border-amber-200\/80,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-blue-50 {
+  background-color: rgba(56, 189, 248, 0.14) !important;
+}
+html.dark .bg-sky-100,
+html.dark .bg-blue-100 {
+  background-color: rgba(56, 189, 248, 0.22) !important;
+}
+html.dark .text-sky-800,
+html.dark .text-sky-700,
+html.dark .text-sky-600,
+html.dark .text-blue-800,
+html.dark .text-blue-600 {
+  color: #7dd3fc !important;
+}
+
+html.dark .bg-violet-50,
+html.dark .bg-purple-50 {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+}
+html.dark .text-violet-600,
+html.dark .text-purple-800 {
+  color: #c4b5fd !important;
+}
+
+html.dark .bg-teal-50 {
+  background-color: rgb(var(--a-500) / 0.14) !important;
+}
+html.dark .text-teal-600,
+html.dark .text-teal-800 {
+  color: rgb(var(--a-300)) !important;
+}
+
+/* Keep solid action buttons crisp white text in dark mode */
+html.dark .bg-emerald-600,
+html.dark .bg-emerald-700,
+html.dark .bg-rose-600,
+html.dark .bg-amber-500,
+html.dark .bg-slate-900 {
+  color: #ffffff !important;
+}
+
+/* Amanah & Featured Gradient Cards in Dark Mode */
+html.dark .from-amber-500\/10,
+html.dark .from-emerald-50\/80,
+html.dark .from-slate-50 {
+  --tw-gradient-from: #172133 !important;
+  --tw-gradient-via: #141d2e !important;
+  --tw-gradient-to: #111827 !important;
+}
+
+/* Form Inputs & Selects in Dark Mode */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Scrollbar in Dark Mode */
+html.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
 }
