@@ -641,6 +641,16 @@ export const translations: Translations = {
     en: 'Copy LINE Summary',
     ar: 'نسخ ملخص الحضور'
   },
+  filterCurrentTerm: {
+    th: 'เทอมปัจจุบัน',
+    en: 'Current Term',
+    ar: 'الفصل الحالي'
+  },
+  filterAllTerms: {
+    th: 'ทั้งหมด (รวมเทอมก่อน)',
+    en: 'All Terms',
+    ar: 'جميع الفصول'
+  },
   setAllPresent: {
     th: 'ตั้งทุกคน "มา"',
     en: 'Set All Present',

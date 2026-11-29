@@ -52,16 +52,30 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   // โหมดการแสดงผล: 'matrix' (ตารางรวม) vs 'daily' (เช็คชื่อด่วนรายวัน)
   const [viewMode, setViewMode] = useState<'matrix' | 'daily'>('matrix');
+  // ตัวกรองรอบ/เทอม: 'current' (เทอมปัจจุบัน ตั้งแต่ 2026-11-01) vs 'all' (ทั้งหมดรวมเทอม 1)
+  const [termFilter, setTermFilter] = useState<'current' | 'all'>('current');
   const [search, setSearch] = useState('');
 
-  // เรียงลำดับ Sessions ทั้งหมด (รวมทั้งงวดที่มีและไม่มีเก็บเงิน)
+  // วันที่เริ่มนับเช็คชื่อของเทอมปัจจุบัน (อ่านจาก Config หรือค่าเริ่มต้น 2026-11-01)
+  const attendanceStartDate =
+    (data.config as Record<string, string | undefined>)?.attendance_start_date || '2026-11-01';
+
+  // กรองงวดนัดหมายตามรอบ/เทอมที่เลือก (ไม่กระทบหน้าการเงิน)
+  const visibleSessions =
+    termFilter === 'current'
+      ? data.sessions.filter((s) => s.session_date >= attendanceStartDate)
+      : data.sessions;
+
+  const visibleSessionDateSet = new Set(visibleSessions.map((s) => s.session_date));
+
+  // เรียงลำดับ Sessions ที่แสดง (รวมทั้งงวดที่มีและไม่มีเก็บเงิน)
   // เรียงจากซ้ายไปขวา (เก่าสุด -> ใหม่สุด)
-  const sortedSessionsChronological = [...data.sessions].sort((a, b) =>
+  const sortedSessionsChronological = [...visibleSessions].sort((a, b) =>
     a.session_date.localeCompare(b.session_date)
   );
 
   // สำหรับโหมดรายวัน: เรียงจากใหม่สุดไปเก่าสุด เพื่อให้เจองวดล่าสุดก่อน
-  const sortedSessionsDesc = [...data.sessions].sort((a, b) =>
+  const sortedSessionsDesc = [...visibleSessions].sort((a, b) =>
     b.session_date.localeCompare(a.session_date)
   );
 
@@ -71,15 +85,15 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     latestSessionDate || new Date().toISOString().split('T')[0]
   );
 
-  // ซิงค์ selectedDate อัตโนมัติเมื่อมีการเพิ่มหรือลบงวดนัดหมาย
+  // ซิงค์ selectedDate อัตโนมัติเมื่อมีการเพิ่ม/ลบงวด หรือสลับตัวกรองเทอม
   useEffect(() => {
     if (sortedSessionsDesc.length > 0) {
-      const exists = data.sessions.some((s) => s.session_date === selectedDate);
+      const exists = visibleSessions.some((s) => s.session_date === selectedDate);
       if (!exists) {
         setSelectedDate(sortedSessionsDesc[0].session_date);
       }
     }
-  }, [data.sessions, selectedDate]);
+  }, [data.sessions, termFilter, selectedDate]);
 
   // สถานะในโหมดเช็คชื่อรายวัน
   const [attendanceState, setAttendanceState] = useState<
@@ -299,9 +313,11 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
       m.member_id.toLowerCase().includes(search.toLowerCase())
   );
 
-  // คำนวณสถิติเข้าพบของแต่ละคน (ให้สอดคล้องกันทั้งจำนวนและ %)
+  // คำนวณสถิติเข้าพบของแต่ละคน (เฉพาะงวดที่อยู่ในรอบ/เทอมที่เลือก)
   const getMemberAttendanceStats = (memberId: string) => {
-    const records = data.attendance.filter((a) => a.member_id === memberId);
+    const records = data.attendance.filter(
+      (a) => a.member_id === memberId && visibleSessionDateSet.has(a.session_date)
+    );
     const present = records.filter((a) => a.status === 'present').length;
     const leave = records.filter((a) => a.status === 'leave').length;
     const absent = records.filter((a) => a.status === 'absent').length;
@@ -334,7 +350,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <span>{t('attendanceTitle')}</span>
               <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                {t('sessionsCount', { count: data.sessions.length })}
+                {t('sessionsCount', { count: visibleSessions.length })}
               </span>
             </h2>
             <p className="text-xs text-slate-500">{t('attendanceSubtitle')}</p>
@@ -379,16 +395,44 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
           </div>
         </div>
 
-        {/* ค้นหาชื่อสมาชิก */}
-        <div className="relative">
-          <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('searchMemberPlaceholder')}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
-          />
+        {/* แถบค้นหา + ตัวกรองรอบ/เทอม */}
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('searchMemberPlaceholder')}
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+            />
+          </div>
+
+          {/* ตัวกรองเทอมปัจจุบัน vs ทั้งหมด */}
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setTermFilter('current')}
+              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                termFilter === 'current'
+                  ? 'bg-emerald-600 text-white shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('filterCurrentTerm')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTermFilter('all')}
+              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                termFilter === 'all'
+                  ? 'bg-slate-800 text-white shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('filterAllTerms')} ({data.sessions.length})
+            </button>
+          </div>
         </div>
       </div>
 
