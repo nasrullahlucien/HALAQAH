@@ -246,34 +246,34 @@ export const translations: Translations = {
     ar: '+ {count} مهام أخرى (انقر لعرض الكل)'
   },
   quickAttendance: {
-    th: 'เช็คชื่อเข้าพบ',
+    th: 'เช็คชื่อ',
     en: 'Attendance',
-    ar: 'تسجيل الحضور'
+    ar: 'الحضور'
   },
   quickAmanah: {
-    th: 'อามานะฮ์สัปดาห์นี้',
-    en: 'Weekly Amanah',
-    ar: 'تكليفات الأسبوع'
+    th: 'อามานะฮ์',
+    en: 'Amanah',
+    ar: 'الأمانة'
   },
   quickQuran: {
-    th: 'กุรอาน & ตัฟซีร',
-    en: 'Quran & Tafseer',
-    ar: 'القرآن والتفسير'
+    th: 'อัลกุรอาน',
+    en: 'Quran',
+    ar: 'القرآن'
   },
   quickGenfa: {
-    th: 'คลังความรู้ GenFa',
-    en: 'GenFa Library',
-    ar: 'منصة GenFa'
+    th: 'GenFa',
+    en: 'GenFa',
+    ar: 'GenFa'
   },
   quickFinance: {
-    th: 'ตารางเงินกองกลาง',
-    en: 'Finance Matrix',
-    ar: 'جدول الاشتراكات'
+    th: 'ตารางเงิน',
+    en: 'Finance',
+    ar: 'المالية'
   },
   quickMembers: {
-    th: 'รายชื่อสมาชิก',
+    th: 'สมาชิก',
     en: 'Members',
-    ar: 'دليل الأعضاء'
+    ar: 'الأعضاء'
   },
   adminQuickTitle: {
     th: 'การจัดการด่วน (เหรัญญิก)',

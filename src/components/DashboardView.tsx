@@ -254,127 +254,127 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 3. เมนูลัด (Quick Shortcuts - ย้ายขึ้นมาอยู่ด้านบนเพื่อให้เข้าถึงได้ทันที) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles size={14} className="text-amber-500" />
+      {/* 3. เมนูลัดสไตล์ Modern Banking / Apple (คลีน โปร่ง ไอคอนตรงแนวเป๊ะ) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between px-0.5">
+          <h3 className="text-xs font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
+            <Sparkles size={13} className="text-emerald-600" />
             <span>{t('quickActions')}</span>
           </h3>
           <span className="text-[11px] text-slate-400">{t('quickAccessHint')}</span>
         </div>
 
-        {/* 6 ปุ่มลัด: 2 แถว x 3 คอลัมน์บนมือถือ / 6 คอลัมน์บนจอใหญ่ */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
-          {/* 1. เช็คชื่อเข้าพบ */}
+        {/* 6 ปุ่มลัด: Clean Grid พื้นขาว + Soft Pastel Squircle Icons */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-x-2 gap-y-2.5">
+          {/* 1. เช็คชื่อ */}
           <button
             onClick={() => onNavigateTab('attendance')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 border border-blue-100 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <CheckSquare size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-sky-100/80 transition-all">
+              <CheckSquare size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickAttendance')}
             </span>
           </button>
 
-          {/* 2. อามานะฮ์สัปดาห์นี้ */}
+          {/* 2. อามานะฮ์ */}
           <button
             onClick={() => onNavigateTab('amanah')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 border border-amber-100 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <ClipboardList size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-amber-100/80 transition-all">
+              <ClipboardList size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickAmanah')}
             </span>
           </button>
 
-          {/* 3. กุรอาน & ตัฟซีร */}
+          {/* 3. อัลกุรอาน */}
           <button
             onClick={() => onNavigateTab('quran')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 border border-emerald-100 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <BookOpen size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-emerald-100/80 transition-all">
+              <BookOpen size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickQuran')}
             </span>
           </button>
 
-          {/* 4. คลังความรู้ GenFa */}
+          {/* 4. GenFa */}
           <button
             onClick={() => onNavigateTab('genfa')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-teal-50/70 hover:bg-teal-100/80 text-teal-900 border border-teal-100 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <Globe size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 ring-1 ring-inset ring-teal-100 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-teal-100/80 transition-all">
+              <Globe size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickGenfa')}
             </span>
           </button>
 
-          {/* 5. ตารางเงินกองกลาง */}
+          {/* 5. ตารางเงิน */}
           <button
             onClick={() => onNavigateTab('matrix')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-purple-50/70 hover:bg-purple-100/80 text-purple-900 border border-purple-100 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <Wallet size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-violet-100/80 transition-all">
+              <Wallet size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickFinance')}
             </span>
           </button>
 
-          {/* 6. รายชื่อสมาชิก */}
+          {/* 6. สมาชิก */}
           <button
             onClick={() => onNavigateTab('members')}
-            className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-slate-100/70 hover:bg-slate-200/80 text-slate-900 border border-slate-200 transition-all active:scale-95 group shadow-2xs"
+            className="flex flex-col items-center justify-start py-2 px-1 rounded-2xl hover:bg-slate-50 active:scale-95 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center mb-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <Users size={19} />
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200/80 flex items-center justify-center mb-1.5 group-hover:scale-105 group-hover:bg-slate-200/70 transition-all">
+              <Users size={21} strokeWidth={2.1} />
             </div>
-            <span className="text-xs font-bold text-center leading-tight">
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-slate-900 whitespace-nowrap truncate max-w-full">
               {t('quickMembers')}
             </span>
           </button>
         </div>
 
-        {/* แถบการจัดการด่วนสำหรับผู้ดูแล (เหรัญญิก) */}
+        {/* แถบการจัดการด่วนสำหรับผู้ดูแล (เหรัญญิก) — ปรับเป็นปุ่ม Soft Pill สมดุล 3 ช่อง */}
         {isAdmin && (
-          <div className="pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
-              <span>👑 {t('adminQuickTitle')}:</span>
+          <div className="pt-3 border-t border-slate-100 space-y-2">
+            <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 px-0.5">
+              <span>{t('adminQuickTitle')}</span>
             </span>
 
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="grid grid-cols-3 gap-2 text-xs">
               <button
                 onClick={onOpenSessionModal}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100/80 text-emerald-800 hover:bg-emerald-200 font-semibold transition-colors"
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/90 font-semibold transition-all active:scale-95 whitespace-nowrap"
               >
-                <CalendarPlus size={13} />
-                <span>{t('addSession')}</span>
+                <CalendarPlus size={14} className="text-slate-500 shrink-0" />
+                <span className="truncate">{t('addSession')}</span>
               </button>
 
               <button
                 onClick={() => onNavigateTab('transactions')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold transition-colors shadow-2xs"
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/90 font-semibold transition-all active:scale-95 whitespace-nowrap"
               >
-                <ArrowDownLeft size={13} />
-                <span>+ {t('btnIncome')}</span>
+                <ArrowDownLeft size={14} className="text-emerald-600 shrink-0" />
+                <span className="truncate">+ {t('btnIncome')}</span>
               </button>
 
               <button
                 onClick={() => onNavigateTab('transactions_expense')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-semibold transition-colors shadow-2xs"
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/90 font-semibold transition-all active:scale-95 whitespace-nowrap"
               >
-                <ArrowUpRight size={13} />
-                <span>- {t('btnExpense')}</span>
+                <ArrowUpRight size={14} className="text-rose-600 shrink-0" />
+                <span className="truncate">- {t('btnExpense')}</span>
               </button>
             </div>
           </div>
