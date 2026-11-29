@@ -73,10 +73,17 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-xs">
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-        {/* ด้านซ้าย: โลโก้ + ชื่อกลุ่มเต็มๆ (ไม่โดนตัด ...) */}
+        {/* ด้านซ้าย: โลโก้ HALAQAH + ชื่อกลุ่มเต็มๆ */}
         <div className="flex items-center space-x-2.5 rtl:space-x-reverse min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-emerald-200 shrink-0">
-            ห
+          <div
+            className="w-11 h-11 rounded-xl border border-slate-200/90 flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden"
+            style={{ backgroundColor: '#ffffff' }}
+          >
+            <img
+              src="./halaqah-logo.webp"
+              alt="HALAQAH Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div className="min-w-0">
             <h1 className="text-sm sm:text-base font-bold text-slate-900 leading-tight flex items-center gap-1.5">
