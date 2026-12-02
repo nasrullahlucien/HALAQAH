@@ -34,6 +34,11 @@ const THAI_MONTHS_SHORT = [
   'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
 ];
 
+const THAI_MONTHS_FULL = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+];
+
 const EN_MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -52,17 +57,43 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
 
   // โหมดการแสดงผล: 'matrix' (ตารางรวม) vs 'daily' (เช็คชื่อด่วนรายวัน)
   const [viewMode, setViewMode] = useState<'matrix' | 'daily'>('matrix');
-  // ตัวกรองรอบ/เทอม: 'current' (เทอมปัจจุบัน ตั้งแต่ 2026-11-01) vs 'all' (ทั้งหมดรวมเทอม 1)
-  const [termFilter, setTermFilter] = useState<'current' | 'all'>('current');
+  // ตัวกรองรอบ: 'current' (เทอมปัจจุบัน) | 'month' (เฉพาะเดือน) | 'all' (ทั้งหมด)
+  const [termFilter, setTermFilter] = useState<'current' | 'month' | 'all'>('current');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [search, setSearch] = useState('');
 
   // วันที่เริ่มนับเช็คชื่อของเทอมปัจจุบัน (อ่านจาก Config หรือค่าเริ่มต้น 2026-11-01)
   const attendanceStartDate =
     (data.config as Record<string, string | undefined>)?.attendance_start_date || '2026-11-01';
 
-  // กรองงวดนัดหมายตามรอบ/เทอมที่เลือก (ไม่กระทบหน้าการเงิน)
+  // รวบรวมรายชื่อเดือนที่มีงวดนัดหมายทั้งหมด (YYYY-MM เรียงจากใหม่สุดไปเก่าสุด)
+  const availableMonths = Array.from(
+    new Set(
+      data.sessions
+        .map((s) => s.session_date.slice(0, 7))
+        .filter((ym) => ym.length === 7)
+    )
+  ).sort((a, b) => b.localeCompare(a));
+
+  const formatMonthYearLabel = (ym: string, full: boolean = false) => {
+    const [yStr, mStr] = ym.split('-');
+    const y = parseInt(yStr, 10);
+    const mIdx = parseInt(mStr, 10) - 1;
+    if (isNaN(y) || isNaN(mIdx) || mIdx < 0 || mIdx > 11) return ym;
+    if (language === 'th') {
+      const beYear = y < 2400 ? y + 543 : y;
+      return full
+        ? `${THAI_MONTHS_FULL[mIdx]} ${beYear}`
+        : `${THAI_MONTHS_SHORT[mIdx]} ${String(beYear).slice(-2)}`;
+    }
+    return `${EN_MONTHS_SHORT[mIdx]} ${y}`;
+  };
+
+  // กรองงวดนัดหมายตามรอบ/เดือนที่เลือก (ไม่กระทบหน้าการเงิน)
   const visibleSessions =
-    termFilter === 'current'
+    termFilter === 'month' && selectedMonth
+      ? data.sessions.filter((s) => s.session_date.startsWith(selectedMonth))
+      : termFilter === 'current'
       ? data.sessions.filter((s) => s.session_date >= attendanceStartDate)
       : data.sessions;
 
@@ -85,7 +116,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
     latestSessionDate || new Date().toISOString().split('T')[0]
   );
 
-  // ซิงค์ selectedDate อัตโนมัติเมื่อมีการเพิ่ม/ลบงวด หรือสลับตัวกรองเทอม
+  // ซิงค์ selectedDate อัตโนมัติเมื่อมีการเพิ่ม/ลบงวด หรือสลับตัวกรองเทอม/เดือน
   useEffect(() => {
     if (sortedSessionsDesc.length > 0) {
       const exists = visibleSessions.some((s) => s.session_date === selectedDate);
@@ -93,7 +124,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
         setSelectedDate(sortedSessionsDesc[0].session_date);
       }
     }
-  }, [data.sessions, termFilter, selectedDate]);
+  }, [data.sessions, termFilter, selectedMonth, selectedDate]);
 
   // สถานะในโหมดเช็คชื่อรายวัน
   const [attendanceState, setAttendanceState] = useState<
@@ -408,36 +439,78 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             />
           </div>
 
-          {/* ตัวกรองเทอมปัจจุบัน vs ทั้งหมด */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setTermFilter('current')}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
-                termFilter === 'current'
-                  ? 'bg-emerald-600 text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('filterCurrentTerm')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTermFilter('all')}
-              className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
-                termFilter === 'all'
-                  ? 'bg-slate-800 text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('filterAllTerms')} ({data.sessions.length})
-            </button>
+          {/* ตัวกรอง: เทอมปัจจุบัน | รายเดือน | ทั้งหมด */}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setTermFilter('current');
+                  setSelectedMonth('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                  termFilter === 'current'
+                    ? 'bg-emerald-600 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t('filterCurrentTerm')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTermFilter('all');
+                  setSelectedMonth('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ${
+                  termFilter === 'all'
+                    ? 'bg-slate-800 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t('filterAllTerms')} ({data.sessions.length})
+              </button>
+            </div>
+
+            {/* Dropdown เลือกรายเดือนสำหรับแคปสรุปส่งประจำเดือน */}
+            {availableMonths.length > 0 && (
+              <select
+                value={termFilter === 'month' ? selectedMonth : ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val) {
+                    setSelectedMonth(val);
+                    setTermFilter('month');
+                  } else {
+                    setSelectedMonth('');
+                    setTermFilter('current');
+                  }
+                }}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                  termFilter === 'month'
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800 font-bold'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
+              >
+                <option value="">📅 {t('filterByMonthPlaceholder')}</option>
+                {availableMonths.map((ym) => {
+                  const countInMonth = data.sessions.filter((s) =>
+                    s.session_date.startsWith(ym)
+                  ).length;
+                  return (
+                    <option key={ym} value={ym}>
+                      {formatMonthYearLabel(ym)} ({countInMonth})
+                    </option>
+                  );
+                })}
+              </select>
+            )}
           </div>
         </div>
       </div>
 
       {/* ========================================================= */}
-      {/* 2. มุมมองที่ 1: ตารางเช็คชื่อรวม (Attendance Matrix) */}
+      {/* 2. มุมมองที่ 1: ตารางเช็คชื่อรวม (Compact Mobile-First Matrix — เห็นครบ 5 ช่องใน 1 จอ) */}
       {/* ========================================================= */}
       {viewMode === 'matrix' && (
         <div className="space-y-3">
@@ -470,24 +543,36 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
             </div>
           </div>
 
-          {/* ตารางหลักเช็คชื่อรวม */}
+          {/* ตารางหลักเช็คชื่อรวม (กระชับพอดี 5 ช่องวันที่บนจอมือถือ แคปส่งสรุปเดือนได้สวย) */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            {/* แถบหัวชื่อเดือนเมื่อกรองแบบรายเดือน (เหมาะสำหรับแคปหน้าจอส่ง LINE) */}
+            {termFilter === 'month' && selectedMonth && (
+              <div className="px-3.5 py-2 bg-emerald-50/80 border-b border-emerald-200/80 flex items-center justify-between text-xs">
+                <span className="font-bold text-emerald-900 flex items-center gap-1.5">
+                  <Calendar size={14} className="text-emerald-600" />
+                  <span>
+                    {t('monthlySummaryBanner', {
+                      month: formatMonthYearLabel(selectedMonth, true)
+                    })}
+                  </span>
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-700">
+                  {t('sessionsCount', { count: visibleSessions.length })}
+                </span>
+              </div>
+            )}
+
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left text-xs border-collapse min-w-[760px]">
+              <table className="w-max min-w-full text-left text-xs border-collapse">
                 {/* Header Row */}
                 <thead>
                   <tr className="bg-slate-100 text-slate-700 border-b border-slate-200 font-semibold">
-                    {/* คอลัมน์ลำดับ (Sticky ซ้ายสุด 0px) */}
-                    <th className="sticky left-0 z-20 bg-slate-100 py-2.5 px-2 text-center w-8 min-w-[32px] border-r border-slate-200">
-                      #
-                    </th>
-
-                    {/* คอลัมน์ชื่อ-สกุล (Sticky ถัดจาก # ที่ left-8 = 32px ไม่ซ้อนทับกัน) */}
-                    <th className="sticky left-8 z-20 bg-slate-100 py-2.5 px-3 min-w-[130px] border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                    {/* คอลัมน์ชื่อ-สกุล รวมเลขลำดับ (Sticky ซ้าย กระชับ ~118px บนมือถือ เพื่อเปิดพื้นที่ให้เห็นครบ 5 ช่องวันที่!) */}
+                    <th className="sticky left-0 z-20 bg-slate-100 py-2 px-2.5 w-[118px] min-w-[118px] max-w-[118px] sm:w-[165px] sm:min-w-[165px] sm:max-w-[180px] border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
                       {t('colMemberName')}
                     </th>
 
-                    {/* แต่ละงวดวันที่ */}
+                    {/* แต่ละงวดวันที่ (กระชับ 42px ต่อช่อง ➔ เห็น 5 ช่องเต็มๆ บนจอมือถือ!) */}
                     {sortedSessionsChronological.map((session) => {
                       const [, m, d] = session.session_date.split('-');
                       const isFeeSession = (Number(session.amount_per_session) || 0) > 0;
@@ -497,55 +582,58 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                         <th
                           key={session.session_id}
                           onClick={() => onSelectSession?.(session)}
-                          className={`py-2 px-1 text-center min-w-[54px] border-r border-slate-200 cursor-pointer transition-colors group select-none ${
+                          className={`py-1.5 px-0.5 text-center w-[42px] min-w-[42px] sm:w-[50px] sm:min-w-[50px] border-r border-slate-200 cursor-pointer transition-colors group select-none ${
                             isLatest
                               ? 'bg-emerald-50/90 hover:bg-emerald-100/80'
                               : 'hover:bg-slate-200/90'
                           }`}
-                          title={formatThaiDate(session.session_date)}
+                          title={`${formatThaiDate(session.session_date)} (${
+                            isFeeSession ? `฿${session.amount_per_session}` : t('noFeeSessionBadge')
+                          })`}
                         >
                           <div className="flex flex-col items-center group-hover:scale-105 transition-transform">
                             {/* วันที่ด้านบน */}
-                            <span className="text-xs font-extrabold text-slate-900 leading-tight">
+                            <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 leading-tight">
                               {parseInt(d, 10)}
                             </span>
                             {/* เดือนย่อด้านล่าง */}
                             <span
-                              className={`text-[10px] font-bold leading-tight ${
+                              className={`text-[9px] font-bold leading-tight ${
                                 isLatest ? 'text-emerald-700' : 'text-slate-500'
                               }`}
                             >
                               {formatShortMonth(m)}
                             </span>
-                            {/* ป้ายบอกว่ามีเก็บเงินหรือไม่ */}
-                            <span
-                              className={`text-[9px] mt-0.5 px-1 py-0.2 rounded font-mono ${
-                                isFeeSession
-                                  ? 'bg-emerald-100/80 text-emerald-800 font-semibold'
-                                  : 'bg-amber-100/80 text-amber-800'
-                              }`}
-                            >
-                              {isFeeSession ? `฿${session.amount_per_session}` : t('meetingOnlyShort')}
-                            </span>
+                            {/* ตัวบ่งชี้เก็บเงิน/พบปะแบบกระชับ */}
+                            {isFeeSession ? (
+                              <span className="text-[8px] mt-0.5 font-mono text-emerald-700 font-bold leading-none">
+                                ฿{session.amount_per_session}
+                              </span>
+                            ) : (
+                              <span
+                                className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1"
+                                title={t('noFeeSessionBadge')}
+                              />
+                            )}
                           </div>
                         </th>
                       );
                     })}
 
-                    {/* คอลัมน์สรุปด้านขวา */}
-                    <th className="py-2.5 px-2 text-center min-w-[42px] bg-emerald-50 text-emerald-900 border-r border-slate-200 font-bold">
+                    {/* คอลัมน์สรุปด้านขวา (กระชับ) */}
+                    <th className="py-2 px-1 text-center w-[32px] min-w-[32px] sm:min-w-[40px] bg-emerald-50 text-emerald-900 border-r border-slate-200 font-bold text-[11px]">
                       {t('colPresentCount')}
                     </th>
-                    <th className="py-2.5 px-2 text-center min-w-[42px] bg-amber-50 text-amber-900 border-r border-slate-200 font-bold">
+                    <th className="py-2 px-1 text-center w-[32px] min-w-[32px] sm:min-w-[40px] bg-amber-50 text-amber-900 border-r border-slate-200 font-bold text-[11px]">
                       {t('colLeaveCount')}
                     </th>
-                    <th className="py-2.5 px-2 text-center min-w-[42px] bg-rose-50 text-rose-900 border-r border-slate-200 font-bold">
+                    <th className="py-2 px-1 text-center w-[32px] min-w-[32px] sm:min-w-[40px] bg-rose-50 text-rose-900 border-r border-slate-200 font-bold text-[11px]">
                       {t('colAbsentCount')}
                     </th>
-                    <th className="py-2.5 px-2 text-center min-w-[55px] bg-slate-50 border-r border-slate-200">
+                    <th className="py-2 px-1.5 text-center min-w-[44px] bg-slate-50 border-r border-slate-200 text-[11px]">
                       {t('colTotalAttended')}
                     </th>
-                    <th className="py-2.5 px-3 text-center min-w-[65px] bg-slate-100 font-bold text-slate-900">
+                    <th className="py-2 px-1.5 text-center min-w-[50px] bg-slate-100 font-bold text-slate-900 text-[11px]">
                       {t('colSummaryRate')}
                     </th>
                   </tr>
@@ -556,7 +644,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                   {filteredMatrixMembers.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={sortedSessionsChronological.length + 7}
+                        colSpan={sortedSessionsChronological.length + 6}
                         className="py-8 text-center text-slate-400 text-xs"
                       >
                         {t('noMembersFound')}
@@ -567,18 +655,21 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       const stats = getMemberAttendanceStats(member.member_id);
 
                       return (
-                        <tr key={member.member_id} className="hover:bg-slate-50/80 transition-colors group/row">
-                          {/* ลำดับ # (Sticky 0px) */}
-                          <td className="sticky left-0 z-10 bg-white group-hover/row:bg-slate-50 py-2 px-1 text-center text-slate-400 font-mono text-[11px] border-r border-slate-200 w-8 min-w-[32px]">
-                            {idx + 1}
-                          </td>
-
-                          {/* ชื่อสมาชิก (Sticky 32px) */}
-                          <td className="sticky left-8 z-10 bg-white group-hover/row:bg-slate-50 py-2 px-3 border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                            <div className="font-semibold text-slate-900 truncate max-w-[120px]">
-                              {member.name}
+                        <tr
+                          key={member.member_id}
+                          className="hover:bg-slate-50/80 transition-colors group/row"
+                        >
+                          {/* ชื่อสมาชิกพร้อมลำดับ (Sticky 0px กระชับ เห็นครบทุกคนในหน้าเดียว) */}
+                          <td className="sticky left-0 z-10 bg-white group-hover/row:bg-slate-50 py-1.5 px-2 w-[118px] min-w-[118px] max-w-[118px] sm:w-[165px] sm:min-w-[165px] sm:max-w-[180px] border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+                            <div className="flex items-center gap-1 min-w-0">
+                              <span className="text-[10px] text-slate-400 font-mono w-3.5 shrink-0">
+                                {idx + 1}.
+                              </span>
+                              <span className="font-semibold text-slate-900 truncate text-[11px] sm:text-xs">
+                                {member.name}
+                              </span>
                             </div>
-                            <div className="text-[10px] font-mono text-slate-400">
+                            <div className="hidden sm:block text-[10px] font-mono text-slate-400 pl-4">
                               {member.member_id}{' '}
                               {member.status === 'inactive' ? `(${t('statusInactive')})` : ''}
                             </div>
@@ -607,7 +698,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                                     rec?.note || ''
                                   )
                                 }
-                                className={`py-2 px-1 text-center border-r border-slate-200 ${
+                                className={`py-1.5 px-0.5 text-center w-[42px] min-w-[42px] sm:w-[50px] sm:min-w-[50px] border-r border-slate-200 ${
                                   isLatest ? 'bg-emerald-50/25' : ''
                                 } ${isAdmin ? 'cursor-pointer hover:bg-emerald-50/60' : ''}`}
                                 title={
@@ -640,24 +731,24 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                           })}
 
                           {/* คอลัมน์สรุปรายคน */}
-                          <td className="py-2 px-2 text-center border-r border-slate-200 font-bold text-emerald-700 bg-emerald-50/30">
+                          <td className="py-1.5 px-1 text-center border-r border-slate-200 font-bold text-emerald-700 bg-emerald-50/30 text-[11px]">
                             {stats.present}
                           </td>
-                          <td className="py-2 px-2 text-center border-r border-slate-200 font-bold text-amber-800 bg-amber-50/30">
+                          <td className="py-1.5 px-1 text-center border-r border-slate-200 font-bold text-amber-800 bg-amber-50/30 text-[11px]">
                             {stats.leave}
                           </td>
-                          <td className="py-2 px-2 text-center border-r border-slate-200 font-bold text-rose-700 bg-rose-50/30">
+                          <td className="py-1.5 px-1 text-center border-r border-slate-200 font-bold text-rose-700 bg-rose-50/30 text-[11px]">
                             {stats.absent}
                           </td>
-                          <td className="py-2 px-2 text-center border-r border-slate-200 font-mono text-slate-700 text-xs">
+                          <td className="py-1.5 px-1 text-center border-r border-slate-200 font-mono text-slate-700 text-[11px]">
                             {stats.totalRecorded > 0
                               ? `${stats.present}/${stats.totalRecorded}`
                               : '-'}
                           </td>
-                          <td className="py-2 px-2 text-center">
+                          <td className="py-1.5 px-1.5 text-center">
                             {stats.rate !== null ? (
                               <span
-                                className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                                className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full font-bold text-[10px] ${
                                   stats.rate >= 80
                                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                                     : stats.rate >= 60
@@ -668,7 +759,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                                 {stats.rate}%
                               </span>
                             ) : (
-                              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full font-medium text-[11px] bg-slate-100 text-slate-400">
+                              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full font-medium text-[10px] bg-slate-100 text-slate-400">
                                 -
                               </span>
                             )}
@@ -682,10 +773,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                 {/* Footer Row รวมแต่ละงวด */}
                 <tfoot>
                   <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-                    <td className="sticky left-0 z-10 bg-slate-100 py-2.5 px-2 text-center text-slate-500 border-r border-slate-300 w-8 min-w-[32px]">
-                      #
-                    </td>
-                    <td className="sticky left-8 z-10 bg-slate-100 py-2.5 px-3 border-r border-slate-300 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                    <td className="sticky left-0 z-10 bg-slate-100 py-2 px-2.5 border-r border-slate-300 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] text-[11px] truncate">
                       {t('totalPresentRow', { count: filteredMatrixMembers.length })}
                     </td>
 
@@ -698,7 +786,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                       return (
                         <td
                           key={session.session_id}
-                          className="py-2 px-1 text-center border-r border-slate-300 font-mono text-emerald-700 text-xs"
+                          className="py-2 px-0.5 text-center border-r border-slate-300 font-mono text-emerald-700 text-xs"
                         >
                           {presentInSession}
                         </td>
@@ -706,7 +794,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({
                     })}
 
                     {/* สรุปด้านขวา */}
-                    <td colSpan={5} className="py-2.5 px-3 text-center text-slate-500 text-xs">
+                    <td colSpan={5} className="py-2 px-2 text-center text-slate-500 text-[11px]">
                       {t('attendanceOverviewFooter')}
                     </td>
                   </tr>

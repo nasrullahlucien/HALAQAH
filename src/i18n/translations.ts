@@ -893,6 +893,16 @@ export const translations: Translations = {
     en: 'All Terms',
     ar: 'جميع الفصول'
   },
+  filterByMonthPlaceholder: {
+    th: 'เลือกเดือน...',
+    en: 'By Month...',
+    ar: 'حسب الشهر...'
+  },
+  monthlySummaryBanner: {
+    th: 'สรุปการเข้าพบประจำเดือน {month}',
+    en: 'Monthly Attendance Summary — {month}',
+    ar: 'ملخص الحضور الشهري — {month}'
+  },
   setAllPresent: {
     th: 'ตั้งทุกคน "มา"',
     en: 'Set All Present',
